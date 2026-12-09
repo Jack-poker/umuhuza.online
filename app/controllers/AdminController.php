@@ -10,7 +10,8 @@ class AdminController {
         $pdo->prepare('UPDATE user_plans SET status = "expired" WHERE user_id = ? AND status = "active"')->execute([$userId]);
         $pdo->prepare('INSERT INTO user_plans (user_id, plan_id, starts_at, ends_at, status) VALUES (?, ?, NOW(), DATE_ADD(NOW(), INTERVAL ? MONTH), "active")')->execute([$userId, (int) $planId, $duration]);
         $pdo->prepare('UPDATE listings SET plan_id = ? WHERE user_id = ?')->execute([(int) $planId, $userId]);
-        NotificationModel::create($pdo, (int) $userId, 'Your plan was approved and activated successfully.');
+        $planName = $plan['name'] ?? 'Subscription';
+        NotificationModel::create($pdo, (int) $userId, "Your {$planName} Plan has been approved and activated for {$duration} month(s)!");
     }
 
     public function dashboard($pdo) {
@@ -36,11 +37,67 @@ class AdminController {
             'premiumUsers' => $premiumUsers,
             'superUsers' => $superUsers,
             'totalListings' => count($listings),
-            'totalRequests' => count($requests),
+            'publishedListings' => count(array_filter($listings, fn($item) => in_array(($item['status'] ?? ''), ['active', 'approved']))),
             'pendingListings' => count(array_filter($listings, fn($item) => ($item['status'] ?? '') === 'pending')),
+            'pendingUsers' => count(array_filter($users, fn($u) => ($u['status'] ?? '') === 'pending')),
+            'rejectedListings' => count(array_filter($listings, fn($item) => ($item['status'] ?? '') === 'rejected')),
+            'draftListings' => count(array_filter($listings, fn($item) => ($item['status'] ?? '') === 'draft')),
+            'totalRequests' => count($requests),
         ];
 
-        require_once __DIR__ . '/../models/Notification.php';
+        // Real system metrics
+        $systemHealth = calculatePlatformHealth($pdo);
+        $storageBreakdown = getStorageBreakdown($pdo);
+        $growthMetrics = getGrowthMetrics($pdo);
+        $apiUsage = getApiUsageStats($pdo);
+        $databaseStats = getDatabaseStats($pdo);
+
+        // Parse storage metrics
+        $diskUsage = null;
+        if (isset($storageBreakdown['disk_usage'])) {
+            $diskUsage = $storageBreakdown['disk_usage'];
+        }
+        $availableStorage = null;
+        if (isset($storageBreakdown['available_space'])) {
+            $availableStorage = $storageBreakdown['available_space'];
+        }
+        $totalStorage = null;
+        if (isset($storageBreakdown['disk_total'])) {
+            $totalStorage = $storageBreakdown['disk_total'];
+        }
+        $databaseSize = null;
+        if (isset($databaseStats['total'])) {
+            $databaseSize = $databaseStats['total'];
+        }
+        
+        $totalUsers = count($users);
+        $totalProviders = count(array_filter($users, fn($user) => ($user['role'] ?? '') === 'provider'));
+        $approvedPaymentsTarget = $totalProviders * 50000;
+        
+                $systemOverview = [
+            'platformHealthScore' => $systemHealth,
+            'diskUsagePct' => $diskUsage,
+            'availableStorage' => $availableStorage,
+            'totalStorage' => $totalStorage,
+            'databaseSize' => $databaseSize,
+            'growthUserGrowth' => $growthMetrics['user_growth'] ?? 0,
+            'growthRevenueGrowth' => $growthMetrics['revenue_growth'] ?? 0,
+            'growthListingGrowth' => $growthMetrics['listing_weekly_growth'] ?? 0,
+            'completionRate' => $growthMetrics['completion_rate'] ?? 0,
+            'apiTotalRequests' => $apiUsage['api']['total_requests'] ?? 0,
+            'apiSuccessful' => $apiUsage['api']['successful'] ?? 0,
+            'apiFailed' => $apiUsage['api']['failed'] ?? 0,
+            'userAcquisitionPct' => $this->calculateAcquisitionRate($activeUsers, $totalUsers),
+            'revenueTargetPct' => $this->calculateRevenueTargetRate($approvedRevenue, $approvedPaymentsTarget),
+            'providerRetentionPct' => $this->calculateProviderRetention($activePlans, $totalProviders),
+        ];
+        
+        // Also extract individual systemOverview values for easier view access
+        $healthScore = $systemOverview['platformHealthScore'];
+        $userGrowth = $systemOverview['growthUserGrowth'];
+        $revenueGrowth = $systemOverview['growthRevenueGrowth'];
+        $listingGrowth = $systemOverview['growthListingGrowth'];
+        $completionRate = $systemOverview['completionRate'];
         $notifications = NotificationModel::all($pdo, $_SESSION['user_id']);
 
         // 11 Required Admin Analytics
@@ -69,6 +126,23 @@ class AdminController {
         $topDemandAreas = $pdo ? $pdo->query("SELECT CONCAT(COALESCE(province, 'Rwanda'), ' > ', COALESCE(district, 'Nationwide')) AS area, COUNT(*) AS count FROM requests GROUP BY province, district ORDER BY count DESC LIMIT 5")->fetchAll() : [];
         $topDemandServices = $pdo ? $pdo->query("SELECT type AS service, COUNT(*) AS count FROM requests GROUP BY type ORDER BY count DESC LIMIT 5")->fetchAll() : [];
 
+        // Calculate average rating from actual listings
+        $avgRating = 0.0;
+        if ($pdo) {
+            try {
+                $ratingStmt = $pdo->query("SELECT AVG(rating) AS avg_rating, COUNT(*) AS rated_count FROM listings WHERE rating IS NOT NULL AND rating > 0");
+                $ratingData = $ratingStmt->fetch();
+                if ($ratingData) {
+                    $avgRating = (float)($ratingData['avg_rating'] ?? 0);
+                }
+            } catch (\Throwable $e) {
+                // Rating calculation failed
+            }
+        }
+        $averageTrustScore = $avgRating > 0 ? round($avgRating, 1) : 0;
+
+        $serverMetrics = getServerMetrics();
+
         $adminAnalytics = [
             'totalRequests' => $totalRequests,
             'requestsByProvince' => $requestsByProvince,
@@ -95,7 +169,7 @@ class AdminController {
             } catch (\Exception $e) {}
         }
 
-        return compact('listings', 'requests', 'users', 'payments', 'analytics', 'adminAnalytics', 'verifications', 'notifications', 'auditLogs', 'failedLogins');
+        return compact('listings', 'requests', 'users', 'payments', 'analytics', 'adminAnalytics', 'verifications', 'notifications', 'auditLogs', 'failedLogins', 'systemOverview', 'databaseStats', 'storageBreakdown', 'averageTrustScore', 'serverMetrics');
     }
 
     public function approvePayment($pdo, $paymentId) {
@@ -109,7 +183,13 @@ class AdminController {
         $payment = Payment::find($pdo, $paymentId);
         if (!$payment) {
             flash('error', 'Payment not found.');
-            header('Location: ?route=admin-dashboard');
+            header('Location: ?route=admin-dashboard&view=finance&tab=fin-payments');
+            exit;
+        }
+
+        if ($payment['status'] !== 'pending') {
+            flash('error', 'This payment has already been processed.');
+            header('Location: ?route=admin-dashboard&view=finance&tab=fin-payments');
             exit;
         }
 
@@ -120,8 +200,9 @@ class AdminController {
         AdminLog::log($pdo, (int)($_SESSION['user_id'] ?? 0), 'APPROVE_PAYMENT', 'payment', (int)$paymentId,
             ['status' => 'pending'], ['status' => 'approved'], 'Manual payment verification approved');
 
-        flash('success', 'Payment approved and subscription activated.');
-        header('Location: ?route=admin-dashboard');
+        $planLabel = $payment['plan_name'] ?? 'Plan';
+        flash('success', "Payment #{$paymentId} ({$planLabel}) approved and subscription activated.");
+        header('Location: ?route=admin-dashboard&view=finance&tab=fin-payments');
         exit;
     }
 
@@ -136,7 +217,13 @@ class AdminController {
         $payment = Payment::find($pdo, $paymentId);
         if (!$payment) {
             flash('error', 'Payment not found.');
-            header('Location: ?route=admin-dashboard');
+            header('Location: ?route=admin-dashboard&view=finance&tab=fin-payments');
+            exit;
+        }
+
+        if ($payment['status'] !== 'pending') {
+            flash('error', 'This payment has already been processed.');
+            header('Location: ?route=admin-dashboard&view=finance&tab=fin-payments');
             exit;
         }
 
@@ -147,8 +234,8 @@ class AdminController {
         AdminLog::log($pdo, (int)($_SESSION['user_id'] ?? 0), 'REJECT_PAYMENT', 'payment', (int)$paymentId,
             ['status' => 'pending'], ['status' => 'rejected'], 'Manual payment verification rejected');
 
-        flash('success', 'Payment rejected.');
-        header('Location: ?route=admin-dashboard');
+        flash('success', "Payment #{$paymentId} rejected.");
+        header('Location: ?route=admin-dashboard&view=finance&tab=fin-payments');
         exit;
     }
 
@@ -285,5 +372,21 @@ class AdminController {
         flash('success', 'User status updated.');
         header('Location: ?route=admin-dashboard');
         exit;
+    }
+
+    private function calculateAcquisitionRate(int $activeUsers, int $totalUsers): float {
+        if ($totalUsers <= 0) return 0.0;
+        return round(($activeUsers / $totalUsers) * 100, 1);
+    }
+
+    private function calculateRevenueTargetRate(float $revenue, float $target): float {
+        if ($target <= 0) return 0.0;
+        return round(min(($revenue / $target) * 100, 100), 1);
+    }
+
+    private function calculateProviderRetention(array $activePlans, int $totalProviders): float {
+        if ($totalProviders <= 0) return 0.0;
+        $activeCount = count(array_filter($activePlans, fn($p) => ($p['status'] ?? 'active') === 'active'));
+        return round(($activeCount / $totalProviders) * 100, 1);
     }
 }

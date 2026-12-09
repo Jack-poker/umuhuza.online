@@ -85,14 +85,61 @@ class NotificationModel {
         return $stmt->execute([$id]);
     }
 
+    /**
+     * Checks whether an identical notification was already delivered recently.
+     * Used to prevent duplicate notifications when a request is retried or
+     * double-submitted by the browser.
+     *
+     * @param object $pdo PDO connection
+     * @param int $userId Recipient user id
+     * @param string $message Notification message
+     * @param int|null $requestId Optional related request id
+     * @param int $withinSeconds Deduplication window (default 300 = 5 minutes)
+     * @return bool True if a recent duplicate exists
+     */
+    public static function hasRecentDuplicate($pdo, $userId, $message, $requestId = null, $withinSeconds = 300) {
+        if (!$pdo) return false;
+        try {
+            $sql = 'SELECT COUNT(*) AS total FROM notifications
+                    WHERE user_id = ?
+                      AND message = ?
+                      AND created_at >= DATE_SUB(NOW(), INTERVAL ? SECOND)';
+            $params = [(int)$userId, $message, (int)$withinSeconds];
+
+            if ($requestId !== null) {
+                $sql .= ' AND request_id = ?';
+                $params[] = (int)$requestId;
+            }
+
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($params);
+            return ((int) ($stmt->fetch()['total'] ?? 0)) > 0;
+        } catch (\Exception $e) {
+            error_log("Failed to check duplicate notification: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Creates a notification only if an identical one was not sent recently.
+     *
+     * @return bool True when a new notification row was inserted
+     */
+    public static function createUnique($pdo, $userId, $message, $requestId = null, $url = '/', $withinSeconds = 300) {
+        if (self::hasRecentDuplicate($pdo, $userId, $message, $requestId, $withinSeconds)) {
+            return false;
+        }
+        return (bool) self::create($pdo, $userId, $message, $requestId, $url);
+    }
+
     public static function notifyAdmins($pdo, $message, $requestId = null, $url = '/?route=admin-dashboard') {
         if (!$pdo) return false;
         try {
             $stmt = $pdo->query('SELECT id FROM users WHERE role = "admin" OR account_type = "admin"');
             $admins = $stmt ? $stmt->fetchAll() : [];
             if (empty($admins)) {
-                self::create($pdo, 1, $message, $requestId, $url);
-                return true;
+                error_log("notifyAdmins called but no admin accounts exist. Message: {$message}");
+                return false;
             }
             foreach ($admins as $admin) {
                 self::create($pdo, (int)$admin['id'], $message, $requestId, $url);

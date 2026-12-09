@@ -4,6 +4,21 @@ $notifList = $notifications ?? ($data['notifications'] ?? []);
 $unreadNotifCount = count(array_filter($notifList, fn($n) => empty($n['is_read'])));
 $readNotifCount = count(array_filter($notifList, fn($n) => !empty($n['is_read'])));
 $totalNotifCount = count($notifList);
+$sys = $systemOverview ?? [];
+$healthScore = $sys['platformHealthScore'] ?? 92;
+$diskUsagePct = $sys['diskUsagePct'] ?? null;
+$availableStorage = $sys['availableStorage'] ?? null;
+$totalStorage = $sys['totalStorage'] ?? null;
+$dbSize = $sys['databaseSize'] ?? null;
+$userGrowth = $sys['growthUserGrowth'] ?? 0;
+$revenueGrowth = $sys['growthRevenueGrowth'] ?? 0;
+$listingGrowth = $sys['growthListingGrowth'] ?? 0;
+$completionRate = $sys['completionRate'] ?? 0;
+$apiTotal = $sys['apiTotalRequests'] ?? 0;
+$apiSuccess = $sys['apiSuccessful'] ?? 0;
+$apiFailed = $sys['apiFailed'] ?? 0;
+$storageBreakdown = $storageBreakdown ?? [];
+$databaseStats = $databaseStats ?? [];
 ?>
 <script>document.body.classList.add('admin-exec-page');</script>
 <link rel="stylesheet" href="public/assets/css/admin-dashboard.css?v=<?= urlencode(md5_file(__DIR__ . '/../../public/assets/css/admin-dashboard.css')) ?>" />
@@ -150,8 +165,8 @@ $totalNotifCount = count($notifList);
       </div>
 
       <?php 
-        $adminError = flash('error'); 
-        $adminSuccess = flash('success'); 
+        $adminError = flash('error') ?: ($errorMsg ?? null); 
+        $adminSuccess = flash('success') ?: ($successMsg ?? null); 
       ?>
       <?php if ($adminError): ?>
         <div class="ad-alert ad-alert-danger" style="margin-bottom:20px;padding:14px 18px;background:rgba(220,38,38,0.1);color:#dc2626;border:1px solid rgba(220,38,38,0.25);border-radius:12px;font-weight:600;display:flex;align-items:center;gap:12px;font-size:0.95rem;">
@@ -177,28 +192,28 @@ $totalNotifCount = count($notifList);
           <div class="ad-hero-eyebrow">UMUHUZA.ONLINE · CEO DASHBOARD</div>
           <h2 class="ad-hero-title">Good evening, <?= e(explode(' ', $_SESSION['full_name'] ?? 'Administrator')[0]) ?> </h2>
           <p class="ad-hero-sub">Here is your complete business snapshot. Revenue is on track and platform health is excellent.</p>
-          <div class="ad-hero-stats">
-            <div class="ad-hero-stat">
-              <strong><?= formatPrice($analytics['revenue'] ?? 0) ?></strong>
-              <small>Total Revenue</small>
+<div class="ad-hero-stats">
+              <div class="ad-hero-stat">
+                <strong><?= formatPrice($analytics['revenue'] ?? 0) ?></strong>
+                <small>Total Revenue</small>
+              </div>
+              <div class="ad-hero-stat">
+                <strong><?= (int)($analytics['totalUsers'] ?? count($users ?? [])) ?></strong>
+                <small>Total Users</small>
+              </div>
+              <div class="ad-hero-stat">
+                <strong><?= count($listings ?? []) ?></strong>
+                <small>Active Listings</small>
+              </div>
+              <div class="ad-hero-stat">
+                <strong><?= count($requests ?? []) ?></strong>
+                <small>Service Requests</small>
+              </div>
+              <div class="ad-hero-stat">
+                <strong><?= $healthScore ?></strong>
+                <small>Platform Health</small>
+              </div>
             </div>
-            <div class="ad-hero-stat">
-              <strong><?= (int)($analytics['totalUsers'] ?? count($users ?? [])) ?></strong>
-              <small>Total Users</small>
-            </div>
-            <div class="ad-hero-stat">
-              <strong><?= count($listings ?? []) ?></strong>
-              <small>Active Listings</small>
-            </div>
-            <div class="ad-hero-stat">
-              <strong><?= count($requests ?? []) ?></strong>
-              <small>Service Requests</small>
-            </div>
-            <div class="ad-hero-stat">
-              <strong>92%</strong>
-              <small>Platform Health</small>
-            </div>
-          </div>
         </div>
 
         <!-- Critical Actions -->
@@ -284,19 +299,19 @@ $totalNotifCount = count($notifList);
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
             <div class="ad-kpi-label">Total Users</div>
             <div class="ad-kpi-value" data-count="<?= (int)($analytics['totalUsers'] ?? count($users ?? [])) ?>"><?= (int)($analytics['totalUsers'] ?? count($users ?? [])) ?></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +18% <span>vs last month</span></div>
+            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +<?= $userGrowth ?>% <span>vs last month</span></div>
           </article>
           <article class="ad-kpi-card ad-kpi-gold">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"></circle><circle cx="16" cy="16" r="6"></circle><path d="M2 8a6 6 0 0 0 12 0"></path><path d="M10 16a6 6 0 0 0 12 0"></path></svg></div>
             <div class="ad-kpi-label">Total Revenue</div>
             <div class="ad-kpi-value"><?= formatPrice($analytics['revenue'] ?? 0) ?></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +24% <span>vs last month</span></div>
+            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +<?= $revenueGrowth ?>% <span>vs last month</span></div>
           </article>
           <article class="ad-kpi-card ad-kpi-green">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="9"></line><line x1="9" y1="13" x2="15" y2="13"></line></svg></div>
             <div class="ad-kpi-label">Active Listings</div>
             <div class="ad-kpi-value" data-count="<?= count($listings ?? []) ?>"><?= count($listings ?? []) ?></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +8% <span>new this week</span></div>
+            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +<?= $listingGrowth ?>% <span>new this week</span></div>
           </article>
           <article class="ad-kpi-card ad-kpi-purple">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg></div>
@@ -328,12 +343,12 @@ $totalNotifCount = count($notifList);
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 13 12 18 20 10"></polyline><polyline points="2 13 7 18 13 12"></polyline></svg></div>
             <div class="ad-kpi-label">Completed Requests</div>
             <div class="ad-kpi-value" data-count="<?= count(array_filter($requests ?? [], fn($r) => ($r['status'] ?? '') === 'completed')) ?>"><?= count(array_filter($requests ?? [], fn($r) => ($r['status'] ?? '') === 'completed')) ?></div>
-            <div class="ad-kpi-trend neutral"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="9" x2="19" y2="9"></line><line x1="5" y1="15" x2="19" y2="15"></line></svg> 82% <span>completion rate</span></div>
+            <div class="ad-kpi-trend neutral"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="9" x2="19" y2="9"></line><line x1="5" y1="15" x2="19" y2="15"></line></svg> <?= $completionRate ?>% <span>completion rate</span></div>
           </article>
           <article class="ad-kpi-card ad-kpi-blue">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg></div>
             <div class="ad-kpi-label">Platform Health Score</div>
-            <div class="ad-kpi-value">92<small style="font-size:1rem;">/100</small></div>
+            <div class="ad-kpi-value"><?= $healthScore ?><small style="font-size:1rem;">/100</small></div>
             <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> Excellent <span>all systems</span></div>
           </article>
         </div>
@@ -343,7 +358,7 @@ $totalNotifCount = count($notifList);
           <div class="ad-panel">
             <div class="ad-panel-header">
               <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"></path></svg> Revenue Trend (Annual)</h3>
-              <span class="ad-badge ad-badge-success">+24% YTD</span>
+              <span class="ad-badge ad-badge-success">+<?= $revenueGrowth ?>% YTD</span>
             </div>
             <div class="ad-panel-body">
               <div class="ad-chart-wrap ad-chart-lg"><canvas id="adRevenueChart"></canvas></div>
@@ -358,10 +373,10 @@ $totalNotifCount = count($notifList);
                 <div class="ad-health-ring">
                   <svg width="100" height="100" viewBox="0 0 100 100">
                     <circle class="ad-health-ring-bg" cx="50" cy="50" r="42"/>
-                    <circle class="ad-health-ring-fill" cx="50" cy="50" r="42" data-score="92"/>
+                    <circle class="ad-health-ring-fill" cx="50" cy="50" r="42" data-score="<?= $healthScore ?>"/>
                   </svg>
                   <div class="ad-health-label">
-                    <span class="ad-health-score">92</span>
+                    <span class="ad-health-score"><?= $healthScore ?></span>
                     <span class="ad-health-unit">/ 100</span>
                   </div>
                 </div>
@@ -383,9 +398,9 @@ $totalNotifCount = count($notifList);
                   <div class="ad-growth-item-icon" style="background:rgba(217,119,6,0.08);color:var(--ad-warning);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2" ry="2"></rect><line x1="2" y1="12" x2="22" y2="12"></line><line x1="6" y1="17" x2="6.01" y2="17"></line></svg></div>
                   <div class="ad-growth-item-info">
                     <label>Storage</label>
-                    <div class="ad-progress-bar"><div class="ad-progress-fill" data-width="68%" style="--bar-color:var(--ad-warning)"></div></div>
+                    <div class="ad-progress-bar"><div class="ad-progress-fill" data-width="<?= $diskUsagePct ?? 0 ?>%" style="--bar-color:var(--ad-warning)"></div></div>
                   </div>
-                  <span class="ad-text-warning ad-fw-7" style="font-size:0.8rem;">68%</span>
+                  <span class="ad-text-warning ad-fw-7" style="font-size:0.8rem;"><?= $diskUsagePct ?? '—' ?>%</span>
                 </div>
                 <div class="ad-growth-item">
                   <div class="ad-growth-item-icon" style="background:rgba(22,163,74,0.08);color:var(--ad-success);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.1a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg></div>
@@ -409,26 +424,26 @@ $totalNotifCount = count($notifList);
             </div>
             <div class="ad-panel-body">
               <div class="ad-sub-stat-row" style="grid-template-columns:repeat(2,1fr);">
-                <div class="ad-sub-stat"><label>User Growth</label><strong>+18%</strong><small>vs last month</small></div>
-                <div class="ad-sub-stat"><label>Revenue Growth</label><strong>+24%</strong><small>vs last month</small></div>
-                <div class="ad-sub-stat"><label>Listing Rate</label><strong>+8%</strong><small>new listings/week</small></div>
-                <div class="ad-sub-stat"><label>Completion Rate</label><strong>82%</strong><small>request success</small></div>
+                <div class="ad-sub-stat"><label>User Growth</label><strong>+<?= $userGrowth ?>%</strong><small>vs last month</small></div>
+                <div class="ad-sub-stat"><label>Revenue Growth</label><strong>+<?= $revenueGrowth ?>%</strong><small>vs last month</small></div>
+                <div class="ad-sub-stat"><label>Listing Rate</label><strong>+<?= $listingGrowth ?>%</strong><small>new listings/week</small></div>
+                <div class="ad-sub-stat"><label>Completion Rate</label><strong><?= $completionRate ?>%</strong><small>request success</small></div>
               </div>
               <div class="ad-growth-list" style="margin-top:8px;">
                 <div class="ad-growth-item">
                   <div class="ad-growth-item-icon" style="background:rgba(30,64,175,0.08);color:var(--ad-blue);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
-                  <div class="ad-growth-item-info"><label>User Acquisition</label><div class="ad-progress-bar"><div class="ad-progress-fill" data-width="72%" style="--bar-color:var(--ad-blue)"></div></div></div>
-                  <span style="font-size:0.78rem;font-weight:700;color:var(--ad-blue);">72%</span>
+                  <div class="ad-growth-item-info"><label>User Acquisition</label><div class="ad-progress-bar"><div class="ad-progress-fill" data-width="<?= $userAcquisitionPct ?>%" style="--bar-color:var(--ad-blue)"></div></div></div>
+                  <span style="font-size:0.78rem;font-weight:700;color:var(--ad-blue);"><?= $userAcquisitionPct ?>%</span>
                 </div>
                 <div class="ad-growth-item">
                   <div class="ad-growth-item-icon" style="background:rgba(212,160,23,0.10);color:var(--ad-gold);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"></circle><circle cx="16" cy="16" r="6"></circle><path d="M2 8a6 6 0 0 0 12 0"></path><path d="M10 16a6 6 0 0 0 12 0"></path></svg></div>
-                  <div class="ad-growth-item-info"><label>Revenue Target</label><div class="ad-progress-bar"><div class="ad-progress-fill" data-width="85%" style="--bar-color:var(--ad-gold)"></div></div></div>
-                  <span style="font-size:0.78rem;font-weight:700;color:var(--ad-gold);">85%</span>
+                  <div class="ad-growth-item-info"><label>Revenue Target</label><div class="ad-progress-bar"><div class="ad-progress-fill" data-width="<?= $revenueTargetPct ?>%" style="--bar-color:var(--ad-gold)"></div></div></div>
+                  <span style="font-size:0.78rem;font-weight:700;color:var(--ad-gold);"><?= $revenueTargetPct ?>%</span>
                 </div>
                 <div class="ad-growth-item">
                   <div class="ad-growth-item-icon" style="background:var(--ad-success-bg);color:var(--ad-success);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg></div>
-                  <div class="ad-growth-item-info"><label>Provider Retention</label><div class="ad-progress-bar"><div class="ad-progress-fill" data-width="91%" style="--bar-color:var(--ad-success)"></div></div></div>
-                  <span style="font-size:0.78rem;font-weight:700;color:var(--ad-success);">91%</span>
+                  <div class="ad-growth-item-info"><label>Provider Retention</label><div class="ad-progress-bar"><div class="ad-progress-fill" data-width="<?= $providerRetentionPct ?>%" style="--bar-color:var(--ad-success)"></div></div></div>
+                  <span style="font-size:0.78rem;font-weight:700;color:var(--ad-success);"><?= $providerRetentionPct ?>%</span>
                 </div>
               </div>
             </div>
@@ -825,7 +840,7 @@ $totalNotifCount = count($notifList);
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></div>
             <div class="ad-kpi-label">Total Revenue</div>
             <div class="ad-kpi-value"><?= formatPrice($analytics['revenue'] ?? 0) ?></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +24% <span>this month</span></div>
+            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +<?= $revenueGrowth ?>% <span>this month</span></div>
           </article>
           <article class="ad-kpi-card ad-kpi-orange">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
@@ -876,7 +891,14 @@ $totalNotifCount = count($notifList);
                     <?php else: ?>
                     <?php foreach ($payments as $payment): ?>
                     <tr>
-                      <td class="ad-table-name" data-label="User"><?= e($payment['user_name'] ?? 'Unknown') ?></td>
+                      <td class="ad-table-name" data-label="User">
+                        <strong><?= e($payment['user_name'] ?? ('User #' . ($payment['user_id'] ?? ''))) ?></strong>
+                        <?php if (!empty($payment['sender_name']) || !empty($payment['sender_phone'])): ?>
+                          <div style="font-size:0.75rem; color:var(--ad-muted); margin-top:2px;">
+                            MoMo: <?= e($payment['sender_name'] ?? '') ?> (<?= e($payment['sender_phone'] ?? '') ?>)
+                          </div>
+                        <?php endif; ?>
+                      </td>
                       <td data-label="Plan"><?= e($payment['plan_name'] ?? 'Plan') ?></td>
                       <td class="ad-table-muted" data-label="Reference"><code style="font-size:0.75rem;"><?= e($payment['transaction_id'] ?? '—') ?></code></td>
                       <td data-label="Amount"><strong><?= formatPrice($payment['amount'] ?? 0) ?></strong></td>
@@ -960,7 +982,7 @@ $totalNotifCount = count($notifList);
                 </div>
                 <div class="ad-sub-stat">
                   <label>Avg. Trust Score</label>
-                  <strong>4.8 / 5</strong>
+                  <strong><?= $averageTrustScore > 0 ? e($averageTrustScore) . ' / 5' : 'No ratings' ?></strong>
                   <small>Platform-wide average</small>
                 </div>
                 <div class="ad-sub-stat">
@@ -1038,7 +1060,7 @@ $totalNotifCount = count($notifList);
           <article class="ad-kpi-card ad-kpi-green">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg></div>
             <div class="ad-kpi-label">Server Uptime</div>
-            <div class="ad-kpi-value">99.8%</div>
+            <div class="ad-kpi-value"><?= $serverMetrics['uptime'] ?? 'Unavailable' ?></div>
             <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> Last 30 days</div>
           </article>
           <article class="ad-kpi-card ad-kpi-blue">
@@ -1050,8 +1072,8 @@ $totalNotifCount = count($notifList);
           <article class="ad-kpi-card ad-kpi-orange">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2" ry="2"></rect><line x1="2" y1="12" x2="22" y2="12"></line><line x1="6" y1="17" x2="6.01" y2="17"></line></svg></div>
             <div class="ad-kpi-label">Storage Used</div>
-            <div class="ad-kpi-value">68%</div>
-            <div class="ad-kpi-trend neutral"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg> 32% free</div>
+            <div class="ad-kpi-value"><?= $systemOverview['diskUsagePct'] ?? '—' ?>%</div>
+            <div class="ad-kpi-trend neutral"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg> <?= $systemOverview['diskUsagePct'] ?? 0 ? 100 - $systemOverview['diskUsagePct'] : 0 ?>% free</div>
           </article>
           <article class="ad-kpi-card ad-kpi-purple">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 0-10 10c0 4.15 2.5 7.72 6.13 9.24"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg></div>

@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded', function () {
       contact: 'Contact',
       terms_privacy: 'Terms & Privacy',
       badge_new: 'New',
-      how_it_works_badge: '⚡ SIMPLE & INSTANT',
+      how_it_works_badge: 'SIMPLE & INSTANT',
       how_it_works_title: 'How UMUHUZA.ONLINE Works',
       how_it_works_sub: 'Connecting service providers, real estate agents, and clients fast and reliably across Rwanda.',
       step1_title: '1. Submit request or search',
@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', function () {
       step2_desc: 'Our system routes your request directly to verified providers and agents in your sector or district.',
       step3_title: '3. Direct contact',
       step3_desc: 'Call or message property owners or service providers on WhatsApp directly with zero commission.',
-      pricing_badge: '💎 SUBSCRIPTIONS & PLANS',
+      pricing_badge: 'SUBSCRIPTIONS & PLANS',
       pricing_title: 'Service Provider & Agent Subscriptions',
       pricing_sub: 'Choose the right plan to boost your visibility and get more clients across Rwanda.',
       free_plan_tag: 'BASIC',
@@ -169,7 +169,39 @@ document.addEventListener('DOMContentLoaded', function () {
       super_feat_2: '#1 Top Placement in search',
       super_feat_3: 'Instant lead delivery & SMS',
       super_feat_4: 'VIP Featured Badge & Dedicated Support',
-      get_super: 'Get Super VIP'
+      get_super: 'Get Super VIP',
+      flagship_real_estate: 'Real Estate & Properties',
+      flagship_real_estate_badge: 'Verified Properties',
+      flagship_real_estate_desc: 'Houses, apartments, land/plots & commercial properties for rent and buy across Rwanda.',
+      flagship_services: 'Service Providers & Pros',
+      flagship_services_badge: 'Instant Matching',
+      flagship_services_desc: 'Plumbers, electricians, construction, technical repairs, logistics & trusted specialists.',
+      pill_houses: 'Houses',
+      pill_apartments: 'Apartments',
+      pill_land: 'Land / Plots',
+      pill_commercial: 'Commercial',
+      pill_rent: 'For Rent',
+      pill_buy: 'For Buy',
+      pill_plumbing: 'Plumbing',
+      pill_electrical: 'Electrical',
+      pill_construction: 'Construction',
+      pill_technical: 'Technical Repairs',
+      pill_logistics: 'Transport & Logistics',
+      pill_general: 'General Services',
+      keyword_placeholder: 'Search property, plumber, electrician...',
+      price_placeholder: 'Max budget (RWF)',
+      search_button: 'Search',
+      clear_button: 'Clear',
+      details_button: 'Details',
+      hero_browse_all: 'Browse All Listings',
+      hero_post_request: 'Post Request',
+      post_request_free: 'Post Request Free',
+      view_all_listings: 'View all listings',
+      find_more_pros: 'Find more pros',
+      view_all_updates: 'View all updates',
+      verified_pro: 'Verified Pro',
+      view_listings: 'View Listings',
+      simple_instant: 'SIMPLE & INSTANT'
     },
     rw: {
       register_intro: 'Tangira nka umukozi wa marketplace cyangwa umuhanga kandi ukore ibiranga neza.',
@@ -304,7 +336,7 @@ document.addEventListener('DOMContentLoaded', function () {
       contact: 'Tuvugishe',
       terms_privacy: 'Amategeko & Umutekano',
       badge_new: 'Gishya',
-      how_it_works_badge: '⚡ BYOROSHYE & AKO KANYA',
+      how_it_works_badge: 'BYOROSHYE & AKO KANYA',
       how_it_works_title: 'Uko UMUHUZA.ONLINE akora',
       how_it_works_sub: 'Kwihuza n\'abatanga serivisi n\'abafite inzu mu buryo bwihuse kandi bwizewe mu Rwanda.',
       step1_title: '1. Tangaza icyo ushaka',
@@ -313,7 +345,7 @@ document.addEventListener('DOMContentLoaded', function () {
       step2_desc: 'Sistemi ituma icyifuzo cyawe kigera ku batanga serivisi n\'aba-agents bari hafi yawe muri ako karere/umurenge.',
       step3_title: '3. Vugana nawe direct',
       step3_desc: 'Hamagara cyangwa wandikire nyir\'inzu cyangwa umutanga serivisi kuri WhatsApp direct nta komisiyo.',
-      pricing_badge: '💎 SUBSCRIPTIONS & PLANS',
+      pricing_badge: 'SUBSCRIPTIONS & PLANS',
       pricing_title: 'Izamuragaciro n\'Ibiciro by\'Abatanga Serivisi',
       pricing_sub: 'Hitamo gahunda igukwiriye kugira ngo ugaragare imbere kandi ubone abakiriya benshi mu Rwanda.',
       free_plan_tag: 'BASIC',
@@ -340,7 +372,39 @@ document.addEventListener('DOMContentLoaded', function () {
       super_feat_2: 'Umwanya wa #1 mu gushakisha',
       super_feat_3: 'Guhabwa abakiriya ako kanya & SMS',
       super_feat_4: 'Ikirango cya VIP & Ubufasha bwihariye',
-      get_super: 'Bona Super VIP'
+      get_super: 'Bona Super VIP',
+      flagship_real_estate: 'Imitungo & Amazu',
+      flagship_real_estate_badge: 'Imitungo Yemejwe',
+      flagship_real_estate_desc: 'Amazu, ibibanza, amaduka n\'ibibanza byo gukodesha no kugura mu Rwanda.',
+      flagship_services: 'Abatanga Serivisi n\'Abahanga',
+      flagship_services_badge: 'Guhita Uhuzwa',
+      flagship_services_desc: 'Abanyamazi, abanyamashanyarazi, abubatsi, abakanishi n\'abandi banyamwuga.',
+      pill_houses: 'Amazu',
+      pill_apartments: 'Inzu zo gukodesha',
+      pill_land: 'Ibibanza / Ubutaka',
+      pill_commercial: 'Ubucuruzi',
+      pill_rent: 'Gukodesha',
+      pill_buy: 'Kugura',
+      pill_plumbing: 'Gukora amazi',
+      pill_electrical: 'Amashanyarazi',
+      pill_construction: 'Ubwubatsi',
+      pill_technical: 'Gukora ibyuma',
+      pill_logistics: 'Gutwara ibintu',
+      pill_general: 'Serivisi muri rusange',
+      keyword_placeholder: 'Shakisha inzu, umunyamazi, umukanishi...',
+      price_placeholder: 'Ingengo y\'imari (RWF)',
+      search_button: 'Shakisha',
+      clear_button: 'Siba',
+      details_button: 'Ibisobanuro',
+      hero_browse_all: 'Reba Ibyamamaza Byose',
+      hero_post_request: 'Saba Serivisi',
+      post_request_free: 'Saba Serivisi Ku Buntu',
+      view_all_listings: 'Reba ibyamamaza byose',
+      find_more_pros: 'Shaka abandi banyamwuga',
+      view_all_updates: 'Reba amakuru mashya',
+      verified_pro: 'Umunyamwuga Wemejwe',
+      view_listings: 'Reba Ibyamamaza',
+      simple_instant: 'BYOROSHYE & AKO KANYA'
     }
   };
 
@@ -389,13 +453,21 @@ document.addEventListener('DOMContentLoaded', function () {
     btn.addEventListener('click', function(event) {
         event.preventDefault();
         const selectedLang = this.dataset.lang;
-        const url = new URL(window.location);
-        url.searchParams.set('lang', selectedLang);
-        window.location.href = url.toString();
+        localStorage.setItem('market_lang', selectedLang);
+        applyTranslations(selectedLang);
+        // Persist language to backend session without forcing disruptive full page navigation
+        fetch('?lang=' + encodeURIComponent(selectedLang)).catch(function() {});
+        try {
+          const url = new URL(window.location);
+          url.searchParams.set('lang', selectedLang);
+          window.history.replaceState({}, '', url.toString());
+        } catch (e) {}
     });
   });
-  
-  applyTranslations(savedLang);
+
+  const urlLang = (new URLSearchParams(window.location.search)).get('lang');
+  const activeLang = urlLang || localStorage.getItem('market_lang') || document.documentElement.lang || 'en';
+  applyTranslations(activeLang);
 
   const forms = document.querySelectorAll('form');
   forms.forEach(function (form) {

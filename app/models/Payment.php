@@ -15,14 +15,52 @@ class Payment {
     }
 
     public static function all($pdo) {
-        $stmt = $pdo->query('SELECT p.*, u.full_name AS user_name, pl.name AS plan_name FROM payments p JOIN users u ON u.id = p.user_id JOIN plans pl ON pl.id = p.plan_id ORDER BY p.created_at DESC');
-        return $stmt->fetchAll();
+        if (!$pdo) return [];
+        $stmt = $pdo->query('
+            SELECT p.*, 
+                   u.full_name AS user_name, 
+                   u.email AS user_email,
+                   u.phone AS user_phone,
+                   pl.name AS plan_name,
+                   pl.price AS plan_price
+            FROM payments p 
+            LEFT JOIN users u ON u.id = p.user_id 
+            LEFT JOIN plans pl ON pl.id = p.plan_id 
+            ORDER BY p.created_at DESC
+        ');
+        return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
     }
 
     public static function find($pdo, $id) {
-        $stmt = $pdo->prepare('SELECT p.*, u.full_name AS user_name, pl.name AS plan_name FROM payments p JOIN users u ON u.id = p.user_id JOIN plans pl ON pl.id = p.plan_id WHERE p.id = ?');
+        if (!$pdo) return false;
+        $stmt = $pdo->prepare('
+            SELECT p.*, 
+                   u.full_name AS user_name, 
+                   u.email AS user_email,
+                   u.phone AS user_phone,
+                   pl.name AS plan_name,
+                   pl.price AS plan_price,
+                   pl.duration_months
+            FROM payments p 
+            LEFT JOIN users u ON u.id = p.user_id 
+            LEFT JOIN plans pl ON pl.id = p.plan_id 
+            WHERE p.id = ?
+        ');
         $stmt->execute([(int) $id]);
-        return $stmt->fetch();
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public static function forUser($pdo, $userId) {
+        if (!$pdo) return [];
+        $stmt = $pdo->prepare('
+            SELECT p.*, pl.name AS plan_name, pl.price AS plan_price
+            FROM payments p
+            LEFT JOIN plans pl ON pl.id = p.plan_id
+            WHERE p.user_id = ?
+            ORDER BY p.created_at DESC
+        ');
+        $stmt->execute([(int) $userId]);
+        return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
     }
 
     public static function updateStatus($pdo, $id, $status) {

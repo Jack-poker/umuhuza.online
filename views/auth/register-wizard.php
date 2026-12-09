@@ -137,9 +137,21 @@
 
           <div class="step-field">
             <label class="form-label">Sector</label>
-            <select class="form-select form-select-lg location-dropdown" id="sector" name="sector" data-type="sectors" disabled>
+            <select class="form-select form-select-lg location-dropdown" id="sector" name="sector" data-type="sectors" data-target="#cell" disabled>
               <option value="">Select Sector</option>
             </select>
+          </div>
+
+          <div class="step-field">
+            <label class="form-label">Cell</label>
+            <select class="form-select form-select-lg location-dropdown" id="cell" name="cell" data-type="cells" disabled>
+              <option value="">Select Cell</option>
+            </select>
+          </div>
+
+          <div class="step-field">
+            <label class="form-label">Village</label>
+            <input class="form-control form-control-lg" type="text" id="village" name="village" placeholder="e.g. Kacyiru, Kimihurura" />
           </div>
 
           <div class="optional-section">
@@ -186,17 +198,27 @@
             <label class="form-label">Service Category</label>
             <select class="form-select form-control-lg" id="serviceCategory" name="service_category" required>
               <option value="">Select what you do...</option>
-              <option value="electrician">Electrician</option>
-              <option value="plumber">Plumber</option>
-              <option value="mechanic">Mechanic</option>
-              <option value="painter">Painter</option>
-              <option value="technician">Technician</option>
-              <option value="welder">Welder</option>
-              <option value="cleaner">Cleaner</option>
-              <option value="moving">Moving Service</option>
-              <option value="security">Security Service</option>
-              <option value="it_support">IT Support</option>
-              <option value="freelancer">Freelancer</option>
+              <optgroup label="Home &amp; Building Services">
+                <option value="electrician">Electrician</option>
+                <option value="plumber">Plumber</option>
+                <option value="painter">Painter</option>
+                <option value="welder">Welder</option>
+                <option value="cleaner">Cleaner</option>
+                <option value="security">Security Service</option>
+              </optgroup>
+              <optgroup label="Technical Services">
+                <option value="mechanic">Mechanic (Vehicle Repair)</option>
+                <option value="technician">Technician (Electronics)</option>
+                <option value="it_support">IT Support</option>
+                <option value="freelancer">Freelancer / Consultant</option>
+              </optgroup>
+              <optgroup label="Transport &amp; Logistics">
+                <option value="moto_taxi">Motorcycle Taxi (Moto)</option>
+                <option value="cab_taxi">Car Taxi / Private Hire</option>
+                <option value="courier_delivery">Parcel &amp; Courier Delivery</option>
+                <option value="goods_transport">Goods &amp; Cargo Transport</option>
+                <option value="moving">House / Office Moving Service</option>
+              </optgroup>
             </select>
           </div>
 
@@ -214,9 +236,28 @@
 
           <div class="step-field">
             <label class="form-label">District</label>
-            <select class="form-control form-control-lg location-dropdown" id="providerDistrict" name="district" data-type="districts" required disabled>
+            <select class="form-control form-control-lg location-dropdown" id="providerDistrict" name="district" data-type="districts" data-target="#providerSector" required disabled>
               <option value="">Select District</option>
             </select>
+          </div>
+
+          <div class="step-field">
+            <label class="form-label">Sector</label>
+            <select class="form-control form-control-lg location-dropdown" id="providerSector" name="sector" data-type="sectors" data-target="#providerCell" disabled>
+              <option value="">Select Sector</option>
+            </select>
+          </div>
+
+          <div class="step-field">
+            <label class="form-label">Cell</label>
+            <select class="form-control form-control-lg location-dropdown" id="providerCell" name="cell" data-type="cells" disabled>
+              <option value="">Select Cell</option>
+            </select>
+          </div>
+
+          <div class="step-field">
+            <label class="form-label">Village</label>
+            <input class="form-control form-control-lg" type="text" id="providerVillage" name="village" placeholder="e.g. Kacyiru, Kimihurura" />
           </div>
 
           <div class="optional-section">

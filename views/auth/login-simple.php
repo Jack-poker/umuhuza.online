@@ -13,7 +13,7 @@
         <div class="fw-bold mb-1">You are already logged in!</div>
         <div class="small text-muted-custom mb-3">Signed in as: <strong><?= e($_SESSION['full_name'] ?? $_SESSION['username'] ?? 'Active User') ?></strong></div>
         <div class="d-flex gap-2">
-          <a href="<?= isAdmin() ? '?route=admin-dashboard' : '?route=provider-dashboard' ?>" class="btn btn-sm btn-primary">Go to Dashboard</a>
+          <a href="<?= isAdmin() ? '?route=admin-dashboard' : (((currentUser() && (currentUser()['account_type'] ?? '') === 'agent')) ? '?route=agent-dashboard' : '?route=provider-dashboard') ?>" class="btn btn-sm btn-primary">Go to Dashboard</a>
           <a href="?route=logout" class="btn btn-sm btn-outline-danger">Logout to switch account</a>
         </div>
       </div>

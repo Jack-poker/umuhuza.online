@@ -67,6 +67,16 @@ class AuthController {
                 header('Location: ?route=register');
                 exit;
             }
+
+            // Validate service_category whitelist
+            $allowedCategories = [
+                'electrician', 'plumber', 'mechanic', 'painter', 'technician', 'welder',
+                'cleaner', 'moving', 'security', 'it_support', 'freelancer',
+                'moto_taxi', 'cab_taxi', 'courier_delivery', 'goods_transport',
+            ];
+            if ($data['account_type'] === 'service_provider' && !empty($data['service_category']) && !in_array($data['service_category'], $allowedCategories, true)) {
+                $data['service_category'] = null;
+            }
             
             if (isset($_FILES['profile_image']) && ($_FILES['profile_image']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
                 $uploadResult = handleUploadDetailed($_FILES['profile_image']);
@@ -77,34 +87,58 @@ class AuthController {
                 }
                 $data['profile_image'] = $uploadResult['path'];
             }
-            if (User::findByEmail($pdo, $data['email'])) {
-                flash('error', 'Email already exists.');
+            if (User::findByUsername($pdo, $data['username'])) {
+                flash('error', 'The username "' . htmlspecialchars($data['username'], ENT_QUOTES, 'UTF-8') . '" is already taken. Please choose another username.');
                 header('Location: ?route=register');
                 exit;
             }
-            $userId = User::create($pdo, [
-                'full_name' => $data['full_name'],
-                'username' => $data['username'],
-                'phone' => $data['phone'],
-                'whatsapp' => $data['whatsapp'],
-                'email' => $data['email'],
-                'password_hash' => hashPassword($data['password']),
-                'role' => $data['role'],
-                'account_type' => $data['account_type'],
-                'service_category' => $data['service_category'],
-                'province' => $data['province'],
-                'district' => $data['district'],
-                'sector' => $data['sector'],
-                'cell' => $data['cell'],
-                'village' => $data['village'],
-                'profile_image' => $data['profile_image'],
-            ]);
-            if ($userId) {
-                ServiceArea::saveMany($pdo, $userId, $data['service_areas'] ?? []);
+
+            if (User::findByEmail($pdo, $data['email'])) {
+                flash('error', 'An account with this email address already exists. Please login or use a different email.');
+                header('Location: ?route=register');
+                exit;
             }
-            flash('success', 'Registration successful. Please login.');
-            header('Location: ?route=login');
-            exit;
+
+            try {
+                $userId = User::create($pdo, [
+                    'full_name' => $data['full_name'],
+                    'username' => $data['username'],
+                    'phone' => $data['phone'],
+                    'whatsapp' => $data['whatsapp'],
+                    'email' => $data['email'],
+                    'password_hash' => hashPassword($data['password']),
+                    'role' => $data['role'],
+                    'account_type' => $data['account_type'],
+                    'service_category' => $data['service_category'],
+                    'province' => $data['province'],
+                    'district' => $data['district'],
+                    'sector' => $data['sector'],
+                    'cell' => $data['cell'],
+                    'village' => $data['village'],
+                    'profile_image' => $data['profile_image'],
+                ]);
+                if ($userId) {
+                    ServiceArea::saveMany($pdo, $userId, $data['service_areas'] ?? []);
+                }
+                flash('success', 'Registration successful. Please login.');
+                header('Location: ?route=login');
+                exit;
+            } catch (PDOException $e) {
+                error_log('Registration error: ' . $e->getMessage());
+                if ($e->getCode() == 23000 || (isset($e->errorInfo[1]) && $e->errorInfo[1] == 1062)) {
+                    if (stripos($e->getMessage(), 'username') !== false) {
+                        flash('error', 'The username "' . htmlspecialchars($data['username'], ENT_QUOTES, 'UTF-8') . '" is already taken. Please choose another username.');
+                    } elseif (stripos($e->getMessage(), 'email') !== false) {
+                        flash('error', 'An account with this email address already exists. Please login or use a different email.');
+                    } else {
+                        flash('error', 'An account with these details already exists. Please login.');
+                    }
+                } else {
+                    flash('error', 'Registration could not be completed at this time. Please try again.');
+                }
+                header('Location: ?route=register');
+                exit;
+            }
         }
     }
 
@@ -156,6 +190,8 @@ class AuthController {
                 flash('success', 'Welcome back.');
                 if ($user['role'] === 'admin') {
                     header('Location: ?route=admin-dashboard');
+                } elseif (($user['account_type'] ?? '') === 'agent') {
+                    header('Location: ?route=agent-dashboard');
                 } else {
                     header('Location: ?route=provider-dashboard');
                 }
@@ -168,9 +204,9 @@ class AuthController {
                 if ($failedCount >= 5) {
                     // Lock out for 24 hours
                     $pdo->prepare("UPDATE login_attempts SET failed_count = ?, locked_until = DATE_ADD(NOW(), INTERVAL 24 HOUR) WHERE ip_address = ?")->execute([$failedCount, $ip]);
-                    // Notify Admin (User ID 1)
+                    // Notify all administrators of IP lockout
                     require_once __DIR__ . '/../models/Notification.php';
-                    NotificationModel::create($pdo, 1, "SECURITY ALERT: IP address {$ip} has been blocked for 24 hours due to 5 consecutive failed login attempts.");
+                    NotificationModel::notifyAdmins($pdo, "SECURITY ALERT: IP address {$ip} has been blocked for 24 hours due to 5 consecutive failed login attempts.");
                 } else {
                     $pdo->prepare("UPDATE login_attempts SET failed_count = ? WHERE ip_address = ?")->execute([$failedCount, $ip]);
                 }

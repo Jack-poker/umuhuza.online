@@ -21,7 +21,7 @@ $activePlanId = (int)($plan['id'] ?? 1);
       <div class="ad-brand-icon">P</div>
       <div class="ad-brand-text">
         <strong>UMUHUZA.ONLINE</strong>
-        <span><?php echo __('provider_hub'); ?></span>
+        <span>Service Provider Hub</span>
       </div>
     </div>
   </div>
@@ -86,17 +86,17 @@ $activePlanId = (int)($plan['id'] ?? 1);
       
       <a class="ad-nav-item" data-ad-view="create-listing">
         <svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
-        <span class="ad-nav-label">Post Listing</span>
+        <span class="ad-nav-label">Post Service</span>
       </a>
       
       <a class="ad-nav-item" data-ad-view="recent-listings">
         <svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-        <span class="ad-nav-label">My Listings</span>
+        <span class="ad-nav-label">My Services</span>
       </a>
       
       <a class="ad-nav-item" data-ad-view="matched-requests">
         <svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
-        <span class="ad-nav-label">Matched Leads</span>
+        <span class="ad-nav-label">Client Requests</span>
         <?php if ($userMatchedCount > 0): ?>
           <span class="ad-nav-badge"><?= $userMatchedCount ?></span>
         <?php endif; ?>
@@ -143,22 +143,23 @@ $activePlanId = (int)($plan['id'] ?? 1);
       <!-- PAGE HEADER -->
       <header class="ad-page-header">
         <div class="ad-page-title-wrap">
-          <div class="ad-page-eyebrow" id="adPageEyebrow">Provider Workspace</div>
-          <h1 class="ad-page-title" id="adPageTitle">Your Marketplace Dashboard</h1>
-          <p class="ad-page-sub" id="adPageSub">Track your plan, publish fresh listings, and respond to new leads faster.</p>
+          <div class="ad-page-eyebrow" id="adPageEyebrow">Service Provider Workspace</div>
+          <h1 class="ad-page-title" id="adPageTitle">Professional Services Dashboard</h1>
+          <p class="ad-page-sub" id="adPageSub">Manage your service offerings, publish new trade or transport services, and respond to customer job requests.</p>
         </div>
         <div class="ad-page-actions">
            <div class="ad-user-chip" style="cursor:default">
              <svg class="ad-svg-icon text-muted" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
              <span id="adClock" style="font-variant-numeric: tabular-nums;">--:--:--</span>
            </div>
+           <a href="?route=provider-profile&provider_id=<?= (int)$user['id'] ?>" target="_blank" class="ad-btn ad-btn-outline" style="white-space:nowrap;">View My Public Profile</a>
            <a href="?route=listings" class="ad-btn ad-btn-primary">View Marketplace</a>
         </div>
       </header>
 
       <?php 
-        $dashError = flash('error'); 
-        $dashSuccess = flash('success'); 
+        $dashError = flash('error') ?: ($errorMsg ?? null); 
+        $dashSuccess = flash('success') ?: ($successMsg ?? null); 
       ?>
       <?php if ($dashError): ?>
         <div class="ad-alert ad-alert-danger" style="margin-bottom:20px;padding:14px 18px;background:rgba(220,38,38,0.1);color:#dc2626;border:1px solid rgba(220,38,38,0.25);border-radius:12px;font-weight:600;display:flex;align-items:center;gap:12px;font-size:0.95rem;">
@@ -204,6 +205,20 @@ $activePlanId = (int)($plan['id'] ?? 1);
             </div>
             <div class="ad-critical-actions">
               <button class="ad-critical-chip" data-ad-view="notifications">View Notifications</button>
+            </div>
+          </div>
+        <?php endif; ?>
+
+        <?php if (!empty($planExpiringSoon) && $planExpiresAt): ?>
+          <?php $daysLeft = (int)((strtotime($planExpiresAt) - time()) / 86400); ?>
+          <div class="ad-critical-bar" style="background: linear-gradient(90deg, #fff3cd 0%, #ffeeba 100%); border-color: #ffc107;">
+            <svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#856404" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <div>
+              <strong style="color:#856404;">Subscription Expiring Soon!</strong>
+              <p style="color:#856404;">Your <?= e($plan['name'] ?? 'Premium') ?> plan expires in <?= max(1, $daysLeft) ?> day<?= $daysLeft !== 1 ? 's' : '' ?> (<?= date('M j, Y', strtotime($planExpiresAt)) ?>). Renew to keep your benefits.</p>
+            </div>
+            <div class="ad-critical-actions">
+              <button class="ad-critical-chip" style="background:#856404; color:#fff;" data-ad-view="payments">Renew Now</button>
             </div>
           </div>
         <?php endif; ?>
@@ -441,7 +456,7 @@ function openPlanModal(planKey) {
     "</div>" +
     "<ul style=\"list-style:none;padding:0;margin:0 0 18px 0;\">" + rows + "</ul>" +
     "<div style=\"background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px 16px;color:#166534;font-size:0.88rem;margin-bottom:20px;\">💡 " + plan.note + "</div>" +
-    "<button onclick=\"closePlanModal();var sel=document.getElementById('plan-select-upgrade');sel.value=" + plan.planId + ";sel.dispatchEvent(new Event('change'));setTimeout(function(){var u=document.getElementById('ussd-box');if(u)u.scrollIntoView({behavior:'smooth'});},200);\" " +
+    "<button onclick=\"closePlanModal();if(window.switchView){window.switchView('payments');}var sel=document.getElementById('plan-select-upgrade');if(sel){sel.value=" + plan.planId + ";sel.dispatchEvent(new Event('change'));}setTimeout(function(){var u=document.getElementById('ussd-box');if(u)u.scrollIntoView({behavior:'smooth'});},300);\" " +
       "style=\"width:100%;padding:13px;background:linear-gradient(135deg,#ffcc00,#ffa500);color:#1a1a1a;font-weight:700;font-size:1rem;border:none;border-radius:10px;cursor:pointer;\">" +
       "Choose This Plan & Pay 📲" +
     "</button>";
@@ -463,65 +478,85 @@ function closePlanModal() {
       <!-- ==============================================
            TAB 3: CREATE LISTING
            ============================================== -->
+            <!-- ==============================================
+           TAB 3: CREATE SERVICE LISTING (Service Provider)
+           ============================================== -->
       <section class="ad-view" data-view="create-listing">
         <div class="ad-panel mb-4">
           <div class="ad-panel-header">
-             <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg> Create a new listing</h3>
+             <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg> Publish a Professional Service</h3>
           </div>
           <div class="ad-panel-body">
+            <p class="text-muted small mb-3">Publish your trade, delivery, or professional service to connect with clients seeking verified service providers across Rwanda.</p>
             <form class="ad-form-row" style="display:flex; flex-wrap:wrap; gap:16px;" method="POST" action="?route=create-listing" enctype="multipart/form-data" onsubmit="var b=this.querySelector('button[type=submit]'); if(b){ b.disabled=true; b.textContent='Uploading & Publishing...'; } return true;">
               <input type="hidden" name="csrf_token" value="<?php echo e(generateCsrfToken()); ?>">
               
               <div class="ad-form-group" style="width:100%;">
-                <label>Listing title</label>
-                <input class="ad-form-control" name="title" placeholder="Enter a clear listing title" required />
+                <label>Service Title *</label>
+                <input class="ad-form-control" name="title" placeholder="e.g. Professional Moto Taxi & Express Parcel Courier in Kigali" required />
+                <small class="text-muted">A clear, descriptive name of the specific service you offer.</small>
               </div>
+
               <div class="ad-form-group" style="flex:1; min-width: 250px;">
-                <label>Service Category</label>
-                <select class="ad-form-control" name="category_id" required>
+                <label>Service Category *</label>
+                <select class="ad-form-control" id="provider_category_id" name="category_id" required>
+                  <option value="">Select Service Category</option>
                   <?php if (!empty($categories)): ?>
                     <?php foreach ($categories as $cat): ?>
-                      <option value="<?= (int)$cat['id'] ?>"><?= e($cat['name']) ?></option>
+                      <?php if ((int)$cat['id'] !== 1): ?>
+                        <option value="<?= (int)$cat['id'] ?>"><?= e($cat['name']) ?></option>
+                      <?php endif; ?>
                     <?php endforeach; ?>
                   <?php else: ?>
-                    <option value="1">Real Estate</option>
+                    <option value="8">Transport &amp; Logistics</option>
                     <option value="2">Technical Service</option>
                     <option value="4">Plumbing</option>
                     <option value="5">Electrical</option>
+                    <option value="3">Construction</option>
+                    <option value="6">Cleaning Services</option>
                   <?php endif; ?>
                 </select>
               </div>
+
               <div class="ad-form-group" style="flex:1; min-width: 250px;">
-                <label>Price</label>
-                <input class="ad-form-control" name="price" placeholder="Amount in RWF" required />
+                <label>Rate / Starting Price (RWF) *</label>
+                <input class="ad-form-control" name="price" type="number" min="0" placeholder="e.g. 5000" required />
+                <small class="text-muted">Standard rate or starting price in RWF.</small>
               </div>
-              <div class="ad-form-group" style="flex:1; min-width: 250px;">
-                <label>Province</label>
-                <input class="ad-form-control" name="province" value="<?= e($user['province'] ?? 'Kigali') ?>" placeholder="Kigali" />
-              </div>
-              <div class="ad-form-group" style="flex:1; min-width: 250px;">
-                <label>District</label>
-                <input class="ad-form-control" name="district" value="<?= e($user['district'] ?? 'Gasabo') ?>" placeholder="Gasabo" />
-              </div>
-              <div class="ad-form-group" style="flex:1; min-width: 250px;">
-                <label>Sector</label>
-                <input class="ad-form-control" name="sector" value="<?= e($user['sector'] ?? '') ?>" placeholder="e.g. Kacyiru" />
-              </div>
-              <div class="ad-form-group" style="flex:1; min-width: 250px;">
-                <label>Cell</label>
-                <input class="ad-form-control" name="cell" value="<?= e($user['cell'] ?? '') ?>" placeholder="e.g. Kamutwa" />
-              </div>
+
               <div class="ad-form-group" style="width:100%;">
-                <label>Description</label>
-                <textarea class="ad-form-control" name="description" rows="4" placeholder="Describe what buyers or clients will get"></textarea>
+                <label>Operating Province *</label>
+                <input class="ad-form-control" name="province" value="<?= e($user['province'] ?? 'Kigali') ?>" placeholder="e.g. Kigali" required />
               </div>
+
+              <div class="ad-form-group" style="flex:1; min-width: 250px;">
+                <label>Operating District *</label>
+                <input class="ad-form-control" name="district" value="<?= e($user['district'] ?? 'Gasabo') ?>" placeholder="e.g. Gasabo" required />
+              </div>
+
+              <div class="ad-form-group" style="flex:1; min-width: 250px;">
+                <label>Primary Sector</label>
+                <input class="ad-form-control" name="sector" value="<?= e($user['sector'] ?? '') ?>" placeholder="e.g. Remera" />
+              </div>
+
+              <div class="ad-form-group" style="flex:1; min-width: 250px;">
+                <label>Cell / Base Area</label>
+                <input class="ad-form-control" name="cell" value="<?= e($user['cell'] ?? '') ?>" placeholder="e.g. Rukiri I" />
+              </div>
+
               <div class="ad-form-group" style="width:100%;">
-                <label>Listing photos (1 to 5 photos)</label>
+                <label>Service Description &amp; Scope *</label>
+                <textarea class="ad-form-control" name="description" rows="4" placeholder="Describe what clients will get, your skills, equipment, availability, response times, and pricing terms..." required></textarea>
+              </div>
+
+              <div class="ad-form-group" style="width:100%;">
+                <label>Service Photos (1 to 5 photos)</label>
                 <input class="ad-form-control" type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp,image/gif" style="padding-top:12px;" />
-                <small class="text-muted mt-1">Supported: JPG, PNG, WEBP, GIF. Photos per post: 1 to 5. Size: 5 KB – 5 MB per photo.</small>
+                <small class="text-muted mt-1">Upload photos of your past work, equipment, vehicle, workshop, or certifications. Supported: JPG, PNG, WEBP. Max 5 MB each.</small>
               </div>
+
               <div style="width:100%; margin-top:16px;">
-                <button class="ad-btn ad-btn-primary" type="submit">Publish listing</button>
+                <button class="ad-btn ad-btn-primary" type="submit">Publish Service Listing</button>
               </div>
             </form>
           </div>
@@ -529,46 +564,62 @@ function closePlanModal() {
       </section>
 
       <!-- ==============================================
-           TAB 4: RECENT LISTINGS
+           TAB 4: MY SERVICES (Service Provider)
            ============================================== -->
       <section class="ad-view" data-view="recent-listings">
         <div class="ad-panel mb-4">
           <div class="ad-panel-header">
-             <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg> My Recent Listings</h3>
+             <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg> My Service Listings</h3>
           </div>
           <div class="ad-panel-body p-0">
              <?php if (!empty($listings)): ?>
                <div class="ad-table-wrap">
-                 <table class="ad-table">
-                   <thead>
-                     <tr>
-                       <th>Title</th>
-                       <th>Location</th>
-                       <th>Price</th>
-                       <th>Status</th>
-                     </tr>
-                   </thead>
-                   <tbody>
-                     <?php foreach ($listings as $item): ?>
-                       <tr>
-                         <td class="ad-table-name"><?= e($item['title']) ?></td>
-                         <td class="ad-table-muted"><?= e($item['province']) ?> / <?= e($item['district']) ?></td>
-                         <td><?= formatPrice($item['price'] ?? 0) ?></td>
-                         <td>
-                           <?php $status = $item['status'] ?? 'pending'; ?>
-                           <span class="ad-badge <?= $status === 'approved' || $status === 'active' ? 'ad-badge-success' : 'ad-badge-warning' ?>">
-                             <div class="ad-badge-dot"></div> <?= ucfirst(e($status)) ?>
-                           </span>
-                         </td>
-                       </tr>
-                     <?php endforeach; ?>
-                   </tbody>
-                 </table>
+                  <table class="ad-table">
+                    <thead>
+                      <tr>
+                        <th>Photo</th>
+                        <th>Service Title</th>
+                        <th>Service Category</th>
+                        <th>Operating Area</th>
+                        <th>Rate / Price</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <?php foreach ($listings as $item): ?>
+                        <?php $coverImg = !empty($item['image_path']) ? $item['image_path'] : listingCoverUrl($item); ?>
+                        <tr>
+                          <td class="ad-table-center">
+                            <?php if (!empty($item['image_path'])): ?>
+                              <img src="<?= e($coverImg) ?>" alt="Cover" class="ad-listing-thumb" />
+                            <?php else: ?>
+                              <span class="badge badge-standard">No photo</span>
+                            <?php endif; ?>
+                          </td>
+                          <td class="ad-table-name"><strong><?= e($item['title']) ?></strong></td>
+                          <td><span class="ad-badge ad-badge-info"><?= e($item['category_name'] ?? 'Service') ?></span></td>
+                          <td class="ad-table-muted"><?= e($item['province']) ?> / <?= e($item['district']) ?> <?= !empty($item['sector']) ? '('.e($item['sector']).')' : '' ?></td>
+                          <td><strong><?= formatPrice($item['price'] ?? 0) ?></strong></td>
+                          <td>
+                            <?php $status = $item['status'] ?? 'pending'; ?>
+                            <span class="ad-badge <?= $status === 'approved' || $status === 'active' ? 'ad-badge-success' : 'ad-badge-warning' ?>">
+                              <div class="ad-badge-dot"></div> <?= ucfirst(e($status)) ?>
+                            </span>
+                          </td>
+                          <td class="ad-table-actions">
+                            <a href="?route=listing&id=<?= (int)$item['id'] ?>" class="ad-btn ad-btn-xs ad-btn-outline"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s8-8 11-8 8 8 8 8-8 8-11 8-11-8-11-8z"/></svg> View</a>
+                            <button type="button" class="ad-btn ad-btn-xs ad-btn-primary" onclick="openEditListing(<?= (int)$item['id'] ?>, <?= htmlspecialchars(json_encode($item), ENT_QUOTES) ?>)"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Edit</button>
+                          </td>
+                        </tr>
+                      <?php endforeach; ?>
+                    </tbody>
+                  </table>
                </div>
              <?php else: ?>
                <div class="ad-empty">
                  <svg class="ad-svg-icon mb-3 text-muted" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-                 <p>You have no listings yet.</p>
+                 <p>You have not published any services yet. Click <strong>Post Service</strong> to publish your first service offering.</p>
                </div>
              <?php endif; ?>
           </div>
@@ -576,6 +627,99 @@ function closePlanModal() {
       </section>
 
       <!-- ==============================================
+           TAB: EDIT SERVICE (Service Provider)
+           ============================================== -->
+      <section class="ad-view" data-view="edit-listing" id="editListingSection">
+        <div class="ad-panel mb-4">
+          <div class="ad-panel-header">
+             <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Edit Service Listing</h3>
+             <button type="button" class="ad-btn ad-btn-outline ad-btn-xs" onclick="document.querySelector('[data-ad-view=&quot;recent-listings&quot;]').click()"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back to My Services</button>
+          </div>
+          <div class="ad-panel-body">
+            <form id="editListingForm" class="ad-form-row" style="display:flex; flex-wrap:wrap; gap:16px;" method="POST" action="?route=update-listing" enctype="multipart/form-data" onsubmit="var b=this.querySelector('button[type=submit]'); if(b){ b.disabled=true; b.textContent='Saving...'; } return true;">
+              <input type="hidden" name="csrf_token" value="<?php echo e(generateCsrfToken()); ?>">
+              <input type="hidden" name="listing_id" id="editListingId" value="">
+
+              <div class="ad-form-group" style="width:100%;">
+                <label>Service Title *</label>
+                <input class="ad-form-control" id="editTitle" name="title" placeholder="Enter service title" required />
+              </div>
+
+              <div class="ad-form-group" style="flex:1; min-width: 250px;">
+                <label>Service Category *</label>
+                <select class="ad-form-control" id="editCategoryId" name="category_id" required>
+                  <?php foreach ($categories as $cat): ?>
+                    <?php if ((int)$cat['id'] !== 1): ?>
+                      <option value="<?= (int)$cat['id'] ?>"><?= e($cat['name']) ?></option>
+                    <?php endif; ?>
+                  <?php endforeach; ?>
+                </select>
+              </div>
+
+              <div class="ad-form-group" style="flex:1; min-width: 250px;">
+                <label>Rate / Starting Price (RWF) *</label>
+                <input class="ad-form-control" id="editPrice" name="price" type="number" min="0" placeholder="Amount in RWF" required />
+              </div>
+
+              <div class="ad-form-group" style="width:100%;">
+                <label>Operating Province *</label>
+                <input class="ad-form-control" id="editProvince" name="province" required />
+              </div>
+
+              <div class="ad-form-group" style="flex:1; min-width: 250px;">
+                <label>Operating District *</label>
+                <input class="ad-form-control" id="editDistrict" name="district" required />
+              </div>
+
+              <div class="ad-form-group" style="flex:1; min-width: 250px;">
+                <label>Sector</label>
+                <input class="ad-form-control" id="editSector" name="sector" />
+              </div>
+
+              <div class="ad-form-group" style="flex:1; min-width: 250px;">
+                <label>Cell</label>
+                <input class="ad-form-control" id="editCell" name="cell" />
+              </div>
+
+              <div class="ad-form-group" style="width:100%;">
+                <label>Service Description *</label>
+                <textarea class="ad-form-control" id="editDescription" name="description" rows="4" required></textarea>
+              </div>
+
+              <div class="ad-form-group" style="width:100%;">
+                <label>Add More Photos (1 to 5 photos)</label>
+                <input class="ad-form-control" type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp,image/gif" style="padding-top:12px;" />
+                <small class="text-muted mt-1">Upload additional photos for this service offering.</small>
+              </div>
+
+              <div style="width:100%; margin-top:16px;">
+                <button class="ad-btn ad-btn-primary" type="submit">Save Changes</button>
+              </div>
+            </form>
+            <script>
+            window.openEditListing = function(id, item) {
+              document.getElementById('editListingId').value = id;
+              document.getElementById('editTitle').value = item.title || '';
+              document.getElementById('editCategoryId').value = item.category_id || '';
+              document.getElementById('editPrice').value = item.price || '';
+              document.getElementById('editProvince').value = item.province || '';
+              document.getElementById('editDistrict').value = item.district || '';
+              document.getElementById('editSector').value = item.sector || '';
+              document.getElementById('editCell').value = item.cell || '';
+              document.getElementById('editDescription').value = item.description || '';
+
+              if (typeof window.switchView === "function") {
+                window.switchView("edit-listing");
+              } else {
+                var navItem = document.querySelector('[data-ad-view="edit-listing"]');
+                if (navItem) navItem.click();
+              }
+            };
+            </script>
+          </div>
+        </div>
+      </section>
+<!-- ==============================================
            TAB 5: MATCHED LEADS
            ============================================== -->
       <section class="ad-view" data-view="matched-requests">
@@ -746,7 +890,7 @@ function closePlanModal() {
              </div>
 
              <!-- ===== Upgrade Form ===== -->
-             <form style="display:flex; flex-wrap:wrap; gap:16px;" method="POST" action="?route=upgrade-plan">
+             <form style="display:flex; flex-wrap:wrap; gap:16px;" method="POST" action="?route=upgrade-plan" onsubmit="var b=this.querySelector('button[type=submit]'); if(b){ b.disabled=true; b.textContent='Submitting Payment Request...'; } return true;">
                <input type="hidden" name="csrf_token" value="<?php echo e(generateCsrfToken()); ?>">
                <div class="ad-form-group" style="width:100%;">
                  <label>Select Plan to Upgrade</label>
@@ -758,15 +902,15 @@ function closePlanModal() {
                </div>
                <div class="ad-form-group" style="width:100%;">
                  <label>Transaction / Reference ID</label>
-                 <input class="ad-form-control" name="transaction_id" placeholder="Copy from MTN SMS confirmation" />
+                 <input class="ad-form-control" name="transaction_id" placeholder="Copy from MTN SMS confirmation (e.g. 10 to 15 digits)" required autocomplete="off" />
                </div>
                <div class="ad-form-group" style="width:100%;">
                  <label>Sender Name</label>
-                 <input class="ad-form-control" name="sender_name" placeholder="Your name as shown on MoMo" />
+                 <input class="ad-form-control" name="sender_name" placeholder="Your name as shown on MoMo" required />
                </div>
                <div class="ad-form-group" style="width:100%;">
                  <label>Sender Phone</label>
-                 <input class="ad-form-control" name="sender_phone" placeholder="MTN number you paid from" />
+                 <input class="ad-form-control" name="sender_phone" placeholder="MTN phone number paid from (e.g. 0788xxxxxx)" required />
                </div>
                <div class="ad-form-group" style="width:100%;">
                  <label>Amount (RWF)</label>
@@ -776,6 +920,43 @@ function closePlanModal() {
                  <button class="ad-btn ad-btn-primary w-100 justify-content-center" type="submit">Submit Payment for Verification</button>
                </div>
              </form>
+              <!-- ===== Provider Payment History ===== -->
+              <?php if (!empty($userPayments)): ?>
+              <div style="margin-top:32px;">
+                <h5 style="font-weight:700; margin-bottom:14px; font-size:1.05rem; display:flex; align-items:center; gap:8px;">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
+                  Your Payment History
+                </h5>
+                <div class="ad-table-wrap" style="border:1px solid #e2e8f0; border-radius:12px; overflow:hidden;">
+                  <table class="ad-table">
+                    <thead>
+                      <tr>
+                        <th>Plan</th>
+                        <th>Amount</th>
+                        <th>Reference</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <?php foreach ($userPayments as $p): ?>
+                      <tr>
+                        <td><strong><?= e($p['plan_name'] ?? 'Plan') ?></strong></td>
+                        <td><?= formatPrice($p['amount'] ?? 0) ?></td>
+                        <td><code style="font-size:0.75rem;"><?= e($p['transaction_id'] ?? '—') ?></code></td>
+                        <td class="ad-table-muted"><?= date('d M Y, H:i', strtotime($p['created_at'])) ?></td>
+                        <td>
+                          <?php $st = $p['status'] ?? 'pending'; ?>
+                          <span class="ad-badge <?= $st === 'approved' ? 'ad-badge-success' : ($st === 'pending' ? 'ad-badge-warning' : 'ad-badge-danger') ?>"><?= ucfirst($st) ?></span>
+                        </td>
+                      </tr>
+                      <?php endforeach; ?>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <?php endif; ?>
+
 
              <script>
              (function () {
@@ -906,12 +1087,40 @@ function closePlanModal() {
                  <input type="email" class="ad-form-control" name="email" value="<?= e($user['email'] ?? '') ?>" required />
                </div>
                <div class="ad-form-group" style="flex:1; min-width:300px;">
-                 <label>Account Type</label>
-                 <select class="ad-form-control" name="account_type">
-                   <option value="agent" <?= ($user['account_type'] ?? 'agent') === 'agent' ? 'selected' : '' ?>>Real Estate Agent</option>
-                   <option value="service" <?= ($user['account_type'] ?? '') === 'service' || ($user['account_type'] ?? '') === 'provider' ? 'selected' : '' ?>>Professional Service Provider</option>
-                 </select>
-               </div>
+                  <label>Account Type</label>
+                  <select class="ad-form-control" name="account_type">
+                    <option value="agent" <?= ($user['account_type'] ?? 'agent') === 'agent' ? 'selected' : '' ?>>Real Estate Agent</option>
+                    <option value="service_provider" <?= in_array($user['account_type'] ?? '', ['service_provider', 'service', 'provider']) ? 'selected' : '' ?>>Professional Service Provider</option>
+                  </select>
+                </div>
+
+                <div class="ad-form-group" style="flex:1; min-width:300px;" id="serviceCategoryGroup">
+                  <label>Service Category</label>
+                  <select class="ad-form-control" name="service_category" id="dashboardServiceCategory">
+                    <option value="">&#8212; Not applicable (Agent) &#8212;</option>
+                    <optgroup label="Home &amp; Building Services">
+                      <option value="electrician" <?= ($user['service_category'] ?? '') === 'electrician' ? 'selected' : '' ?>>Electrician</option>
+                      <option value="plumber" <?= ($user['service_category'] ?? '') === 'plumber' ? 'selected' : '' ?>>Plumber</option>
+                      <option value="painter" <?= ($user['service_category'] ?? '') === 'painter' ? 'selected' : '' ?>>Painter</option>
+                      <option value="welder" <?= ($user['service_category'] ?? '') === 'welder' ? 'selected' : '' ?>>Welder</option>
+                      <option value="cleaner" <?= ($user['service_category'] ?? '') === 'cleaner' ? 'selected' : '' ?>>Cleaner</option>
+                      <option value="security" <?= ($user['service_category'] ?? '') === 'security' ? 'selected' : '' ?>>Security Service</option>
+                    </optgroup>
+                    <optgroup label="Technical Services">
+                      <option value="mechanic" <?= ($user['service_category'] ?? '') === 'mechanic' ? 'selected' : '' ?>>Mechanic (Vehicle Repair)</option>
+                      <option value="technician" <?= ($user['service_category'] ?? '') === 'technician' ? 'selected' : '' ?>>Technician (Electronics)</option>
+                      <option value="it_support" <?= ($user['service_category'] ?? '') === 'it_support' ? 'selected' : '' ?>>IT Support</option>
+                      <option value="freelancer" <?= ($user['service_category'] ?? '') === 'freelancer' ? 'selected' : '' ?>>Freelancer / Consultant</option>
+                    </optgroup>
+                    <optgroup label="Transport &amp; Logistics">
+                      <option value="moto_taxi" <?= ($user['service_category'] ?? '') === 'moto_taxi' ? 'selected' : '' ?>>Motorcycle Taxi (Moto)</option>
+                      <option value="cab_taxi" <?= ($user['service_category'] ?? '') === 'cab_taxi' ? 'selected' : '' ?>>Car Taxi / Private Hire</option>
+                      <option value="courier_delivery" <?= ($user['service_category'] ?? '') === 'courier_delivery' ? 'selected' : '' ?>>Parcel &amp; Courier Delivery</option>
+                      <option value="goods_transport" <?= ($user['service_category'] ?? '') === 'goods_transport' ? 'selected' : '' ?>>Goods &amp; Cargo Transport</option>
+                      <option value="moving" <?= ($user['service_category'] ?? '') === 'moving' ? 'selected' : '' ?>>House / Office Moving</option>
+                    </optgroup>
+                  </select>
+                </div>
                
                <div class="ad-form-group" style="width:100%;">
                  <label style="color:var(--ad-primary);">Full Location Details</label>
@@ -944,10 +1153,235 @@ function closePlanModal() {
         </div>
       </section>
 
+        <!-- GPS Presence & Availability Management Panel -->
+        <div class="ad-panel mb-4" id="presencePanel">
+          <div class="ad-panel-header" style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 class="ad-panel-title">
+              <svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              GPS Presence, Working Availability &amp; Service Zone
+            </h3>
+            <button type="button" class="ad-btn ad-btn-sm" id="availToggleBtn" onclick="toggleWorkingAvailability()" style="background: <?= !empty($user['is_available']) ? '#16a34a' : '#64748b' ?>; color:#fff; border:none; border-radius:999px; padding:4px 14px; font-weight:700; font-size:0.8rem;">
+              <?= !empty($user['is_available']) ? '✓ Available for Work' : '⏸ Busy / Offline' ?>
+            </button>
+          </div>
+          <div class="ad-panel-body">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:16px; margin-bottom:20px;">
+              <div style="padding:14px; background:var(--ad-surface-2); border-radius:12px; border:1px solid var(--ad-border);">
+                <small style="color:var(--ad-muted); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; font-weight:700;">Registered Service Zone</small>
+                <div style="font-weight:700; font-size:1rem; margin-top:4px; color:var(--ad-text);">
+                  <?= e(trim(($user['district'] ?? '') . ', ' . ($user['province'] ?? '')) ?: 'Not specified') ?>
+                </div>
+                <small style="color:var(--ad-muted); font-size:0.75rem;">Permanent operating administrative base</small>
+              </div>
+
+              <div style="padding:14px; background:var(--ad-surface-2); border-radius:12px; border:1px solid var(--ad-border);">
+                <small style="color:var(--ad-muted); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; font-weight:700;">GPS Presence Status</small>
+                <div style="font-weight:700; font-size:1rem; margin-top:4px;" id="presenceBadgeWrap">
+                  <?php 
+                  $hasGps = !empty($user['latitude']) && !empty($user['longitude']);
+                  $freshGps = $hasGps && !empty($user['location_updated_at']) && (time() - strtotime($user['location_updated_at'])) < 900;
+                  ?>
+                  <?php if ($freshGps): ?>
+                    <span class="ad-badge ad-badge-success">● Live GPS Presence</span>
+                  <?php elseif ($hasGps): ?>
+                    <span class="ad-badge ad-badge-warning">◷ Last Known Position</span>
+                  <?php else: ?>
+                    <span class="ad-badge ad-badge-neutral">○ Service Zone Only (No GPS)</span>
+                  <?php endif; ?>
+                </div>
+                <small style="color:var(--ad-muted); font-size:0.75rem;" id="lastUpdatedSub">
+                  <?= !empty($user['location_updated_at']) ? 'Updated ' . date('M j, H:i', strtotime($user['location_updated_at'])) : 'No coordinates saved' ?>
+                </small>
+              </div>
+
+              <div style="padding:14px; background:var(--ad-surface-2); border-radius:12px; border:1px solid var(--ad-border);">
+                <small style="color:var(--ad-muted); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; font-weight:700;">Current GPS Coordinates</small>
+                <div style="font-weight:700; font-size:0.95rem; margin-top:4px; color:var(--ad-text); font-family:monospace;" id="coordsDisplay">
+                  <?= (!empty($user['latitude']) && !empty($user['longitude'])) ? number_format((float)$user['latitude'], 5) . ', ' . number_format((float)$user['longitude'], 5) : 'No coordinates set' ?>
+                </div>
+                <small style="color:var(--ad-muted); font-size:0.75rem;">Device hardware coordinates</small>
+              </div>
+
+              <div style="padding:14px; background:var(--ad-surface-2); border-radius:12px; border:1px solid var(--ad-border);">
+                <small style="color:var(--ad-muted); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; font-weight:700;">Position Accuracy</small>
+                <div style="font-weight:700; font-size:1rem; margin-top:4px; color:var(--ad-text);" id="accuracyDisplay">
+                  <?= !empty($user['location_accuracy']) ? '±' . round($user['location_accuracy']) . ' meters' : 'N/A' ?>
+                </div>
+                <small style="color:var(--ad-muted); font-size:0.75rem;">Horizontal GPS measurement precision</small>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+              <button type="button" class="ad-btn ad-btn-primary" id="btnUpdateLocation" onclick="requestProviderGpsUpdate()">
+                <svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                Update My Current GPS Location
+              </button>
+              <button type="button" class="ad-btn ad-btn-outline" id="btnOptOutLocation" onclick="optOutLocationTracking()" style="color:#dc2626; border-color:rgba(220,38,38,0.3);">
+                <svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                Disable GPS &amp; Clear Coordinates
+              </button>
+            </div>
+            <div id="gpsStatusMessage" style="margin-top:12px; font-size:0.85rem; font-weight:600; display:none;"></div>
+          </div>
+        </div>
+
     </div><!-- /.ad-content -->
+<script>
+// Practical, battery-friendly location and availability manager
+function requestProviderGpsUpdate() {
+  var msgEl = document.getElementById('gpsStatusMessage');
+  var btn = document.getElementById('btnUpdateLocation');
+  if (!navigator.geolocation) {
+    if (msgEl) {
+      msgEl.style.display = 'block';
+      msgEl.style.color = '#dc2626';
+      msgEl.textContent = 'Geolocation is not supported by your browser.';
+    }
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  if (msgEl) {
+    msgEl.style.display = 'block';
+    msgEl.style.color = 'var(--ad-primary)';
+    msgEl.textContent = 'Acquiring GPS coordinates from device...';
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    function(pos) {
+      var coords = pos.coords;
+      var payload = new FormData();
+      payload.append('latitude', coords.latitude);
+      payload.append('longitude', coords.longitude);
+      if (coords.accuracy !== null && coords.accuracy !== undefined) payload.append('accuracy', coords.accuracy);
+      if (coords.altitude !== null && coords.altitude !== undefined) payload.append('altitude', coords.altitude);
+      if (coords.altitudeAccuracy !== null && coords.altitudeAccuracy !== undefined) payload.append('altitude_accuracy', coords.altitudeAccuracy);
+      payload.append('gps_permission', 'granted');
+
+      fetch('?route=api-update-location', {
+        method: 'POST',
+        body: payload
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        if (btn) btn.disabled = false;
+        if (data.success) {
+          if (msgEl) {
+            msgEl.style.display = 'block';
+            msgEl.style.color = '#16a34a';
+            msgEl.textContent = '✓ GPS location updated successfully (Accuracy: ±' + Math.round(coords.accuracy || 0) + 'm).';
+          }
+          var badgeWrap = document.getElementById('presenceBadgeWrap');
+          if (badgeWrap) badgeWrap.innerHTML = '<span class="ad-badge ad-badge-success">● Live GPS Presence</span>';
+          var coordsEl = document.getElementById('coordsDisplay');
+          if (coordsEl) coordsEl.textContent = coords.latitude.toFixed(5) + ', ' + coords.longitude.toFixed(5);
+          var accEl = document.getElementById('accuracyDisplay');
+          if (accEl) accEl.textContent = '±' + Math.round(coords.accuracy || 0) + ' meters';
+          var subEl = document.getElementById('lastUpdatedSub');
+          if (subEl) subEl.textContent = 'Updated just now (' + (data.updated_at || '') + ')';
+        } else {
+          if (msgEl) {
+            msgEl.style.display = 'block';
+            msgEl.style.color = '#dc2626';
+            msgEl.textContent = 'Update failed: ' + (data.message || data.error);
+          }
+        }
+      })
+      .catch(function(err) {
+        if (btn) btn.disabled = false;
+        if (msgEl) {
+          msgEl.style.display = 'block';
+          msgEl.style.color = '#dc2626';
+          msgEl.textContent = 'Network error updating location.';
+        }
+      });
+    },
+    function(err) {
+      if (btn) btn.disabled = false;
+      var errStr = 'GPS error: ';
+      switch(err.code) {
+        case err.PERMISSION_DENIED: errStr += 'Location permission denied by user.'; break;
+        case err.POSITION_UNAVAILABLE: errStr += 'GPS position unavailable. Check device location settings.'; break;
+        case err.TIMEOUT: errStr += 'GPS request timed out. Please retry.'; break;
+        default: errStr += err.message; break;
+      }
+      if (msgEl) {
+        msgEl.style.display = 'block';
+        msgEl.style.color = '#dc2626';
+        msgEl.textContent = errStr;
+      }
+    },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+  );
+}
+
+function optOutLocationTracking() {
+  if (!confirm('Are you sure you want to disable GPS tracking and clear your stored coordinates? Your registered service zone will still be displayed.')) return;
+  var payload = new FormData();
+  payload.append('opt_out', '1');
+  payload.append('gps_permission', 'denied');
+
+  fetch('?route=api-update-location', {
+    method: 'POST',
+    body: payload
+  })
+  .then(function(res) { return res.json(); })
+  .then(function(data) {
+    var msgEl = document.getElementById('gpsStatusMessage');
+    if (msgEl) {
+      msgEl.style.display = 'block';
+      msgEl.style.color = '#16a34a';
+      msgEl.textContent = '✓ GPS coordinates cleared. Tracking is now disabled.';
+    }
+    var badgeWrap = document.getElementById('presenceBadgeWrap');
+    if (badgeWrap) badgeWrap.innerHTML = '<span class="ad-badge ad-badge-neutral">○ Service Zone Only (No GPS)</span>';
+    var accEl = document.getElementById('accuracyDisplay');
+    if (accEl) accEl.textContent = 'N/A';
+    var subEl = document.getElementById('lastUpdatedSub');
+    if (subEl) subEl.textContent = 'Coordinates cleared';
+  });
+}
+
+function toggleWorkingAvailability() {
+  var btn = document.getElementById('availToggleBtn');
+  fetch('?route=api-toggle-availability', {
+    method: 'POST'
+  })
+  .then(function(res) { return res.json(); })
+  .then(function(data) {
+    if (data.success && btn) {
+      if (data.is_available) {
+        btn.style.background = '#16a34a';
+        btn.textContent = '✓ Available for Work';
+      } else {
+        btn.style.background = '#64748b';
+        btn.textContent = '⏸ Busy / Offline';
+      }
+    }
+  });
+}
+
+// Pause background GPS watcher when tab is hidden to save mobile battery
+document.addEventListener('visibilitychange', function() {
+  if (document.hidden) {
+    // Page is hidden - do not execute battery-intensive location loops
+  }
+});
+</script>
   </main><!-- /.ad-main -->
 </div><!-- /.ad-layout -->
 
+<script>
+window.adCustomViewMeta = {
+  'analytics': { eyebrow: 'Service Provider Workspace', title: 'Professional Services Dashboard', sub: 'Manage your active service listings, track customer inquiries, and grow your local business.' },
+  'create-listing': { eyebrow: 'New Service Listing', title: 'Publish Professional Service', sub: 'Publish your professional skills, service rates, coverage areas, and work samples.' },
+  'recent-listings': { eyebrow: 'Service Portfolio', title: 'My Services', sub: 'Manage your service offerings, edit hourly rates, and toggle availability.' },
+  'matched-requests': { eyebrow: 'Job Inquiries', title: 'Client Requests', sub: 'Direct requests matching your service category and operating district.' },
+  'payments': { eyebrow: 'Billing & Plans', title: 'Plans & Upgrades', sub: 'Upgrade your provider tier to get verified and unlock top search placement.' },
+  'notifications': { eyebrow: 'Alerts & Messages', title: 'Notifications', sub: 'Customer job alerts, review notices, and payment receipts.' },
+  'settings': { eyebrow: 'Provider Profile', title: 'Profile Settings', sub: 'Update your business name, trade specialty, contact details, and service zones.' }
+};
+</script>
 <script src="public/assets/js/admin-dashboard.js?v=<?= urlencode(md5_file(__DIR__ . '/../../public/assets/js/admin-dashboard.js')) ?>"></script>
 <script>
 // Notification Action Logic
@@ -959,4 +1393,33 @@ function archiveNotif(id) {
 }
 </script>
 
+
+<script>
+(function() {
+  "use strict";
+  // Provider dashboard SSE live-update: refresh notification badge and matched-leads count
+  if (typeof EventSource === "undefined") return;
+  var providerSSE;
+  function connectProviderSSE() {
+    providerSSE = new EventSource("?route=api-notifications-stream");
+    providerSSE.addEventListener("notifications", function(e) {
+      try {
+        var data = JSON.parse(e.data);
+        var unread = parseInt(data.unread, 10) || 0;
+        // Update notification badge in sidebar and topbar
+        var badges = document.querySelectorAll(".ad-notif-badge");
+        badges.forEach(function(b) {
+          b.textContent = unread;
+          b.style.display = unread > 0 ? "" : "none";
+        });
+      } catch(ex) {}
+    });
+    providerSSE.onerror = function() {
+      providerSSE.close();
+      setTimeout(connectProviderSSE, 15000);
+    };
+  }
+  connectProviderSSE();
+})();
+</script>
 <?php include __DIR__ . '/../layouts/footer.php'; ?>

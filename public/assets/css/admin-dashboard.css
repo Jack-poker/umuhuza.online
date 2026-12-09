@@ -78,7 +78,6 @@ body.admin-exec-page header.marketplace-header,
 body.admin-exec-page .bottom-nav,
 body.admin-exec-page .footer,
 body.admin-exec-page footer.footer,
-body.admin-exec-page .position-fixed.bottom-0,
 body.admin-exec-page nav.bottom-nav {
   display: none !important;
   visibility: hidden !important;
@@ -214,6 +213,7 @@ body.admin-exec-page .fixed-top:not(.ad-topnav) {
   background: var(--ad-surface-2); border: 1px solid var(--ad-border);
   border-radius: 999px; padding: 4px 12px 4px 4px; cursor: pointer;
   transition: background var(--transition);
+  max-width: 190px; min-width: 0; overflow: hidden;
 }
 .ad-user-chip:hover { background: var(--ad-primary-bg); }
 .ad-user-avatar {
@@ -222,7 +222,10 @@ body.admin-exec-page .fixed-top:not(.ad-topnav) {
   color: #fff; font-weight: 800; font-size: 0.72rem;
   display: grid; place-items: center; flex-shrink: 0;
 }
-.ad-user-chip span { color: var(--ad-text); font-size: 0.82rem; font-weight: 600; }
+.ad-user-chip span { 
+  color: var(--ad-text); font-size: 0.82rem; font-weight: 600; 
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+}
 
 /* ============================================================
    LAYOUT — SIDEBAR + CONTENT
@@ -258,7 +261,7 @@ body.admin-exec-page .fixed-top:not(.ad-topnav) {
   border-bottom: 1px solid var(--ad-border);
 }
 .ad-sidebar-profile {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: 10px; min-width: 0; width: 100%; overflow: hidden;
 }
 .ad-profile-avatar {
   width: 44px; height: 44px; border-radius: var(--radius);
@@ -267,8 +270,15 @@ body.admin-exec-page .fixed-top:not(.ad-topnav) {
   display: grid; place-items: center; flex-shrink: 0;
   box-shadow: 0 4px 12px rgba(249,115,22,0.25);
 }
-.ad-profile-info strong { display: block; font-size: 0.88rem; font-weight: 700; color: var(--ad-text); }
-.ad-profile-info small { color: var(--ad-muted); font-size: 0.72rem; }
+.ad-profile-info { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.ad-profile-info strong { 
+  display: block; font-size: 0.88rem; font-weight: 700; color: var(--ad-text); 
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.ad-profile-info small { 
+  color: var(--ad-muted); font-size: 0.72rem; display: block;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
 .ad-profile-badge {
   display: inline-flex; align-items: center; gap: 4px;
   background: var(--ad-primary-bg); color: var(--ad-primary);

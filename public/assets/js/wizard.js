@@ -174,14 +174,12 @@ const RegistrationWizard = (() => {
       }
     }
 
-    const sectors = ['Remera', 'Kimihurura', 'Kacyiru', 'Nyarutarama', 'Muhima'];
-    const sectorIndex = Math.floor((lng - 28.85) / (30.90 - 28.85) * sectors.length);
-    const estimatedSector = sectors[Math.min(sectorIndex, sectors.length - 1)];
-
+    // Only return confirmed mathematical centroid for Province and primary District.
+    // Do NOT invent an arbitrary sector or cell based on rough coordinates.
     return {
       province: closestProvince,
       district: closestDistrict,
-      sector: estimatedSector
+      sector: ''
     };
   };
 
@@ -204,9 +202,18 @@ const RegistrationWizard = (() => {
         const { latitude, longitude } = position.coords;
         const location = estimateLocation(latitude, longitude);
 
-        document.getElementById('province').value = location.province;
-        document.getElementById('district').value = location.district;
-        document.getElementById('sector').value = location.sector;
+        const provEl = document.getElementById('province') || document.getElementById('providerProvince');
+        const distEl = document.getElementById('district') || document.getElementById('providerDistrict');
+        if (provEl) {
+          provEl.value = location.province;
+          provEl.dispatchEvent(new Event('change'));
+        }
+        if (distEl && location.district) {
+          setTimeout(() => {
+            distEl.value = location.district;
+            distEl.dispatchEvent(new Event('change'));
+          }, 450);
+        }
 
         autoDetectBtn.disabled = false;
         autoDetectText.style.display = 'inline';

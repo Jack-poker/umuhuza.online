@@ -68,6 +68,7 @@
     'settings':    { eyebrow: 'Configuration', title: 'Settings', sub: 'Platform configuration, administrator preferences, and access control management.' }
   };
 
+  window.switchView = switchView;
   function switchView(target) {
     viewPanels.forEach(function (panel) {
       var isActive = panel.getAttribute('data-view') === target;
@@ -78,10 +79,11 @@
       var isItemActive = item.getAttribute('data-ad-view') === target && !item.classList.contains('ad-submenu-item');
       item.classList.toggle('active', isItemActive);
     });
-    if (viewMeta[target]) {
-      if (pageEyebrow) pageEyebrow.textContent = viewMeta[target].eyebrow;
-      if (pageTitle)   pageTitle.textContent   = viewMeta[target].title;
-      if (pageSub)     pageSub.textContent      = viewMeta[target].sub;
+    var meta = (window.adCustomViewMeta && window.adCustomViewMeta[target]) || viewMeta[target];
+    if (meta) {
+      if (pageEyebrow) pageEyebrow.textContent = meta.eyebrow;
+      if (pageTitle)   pageTitle.textContent   = meta.title;
+      if (pageSub)     pageSub.textContent     = meta.sub;
     }
     closeSidebar();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -433,7 +435,6 @@
     var s = now.getSeconds().toString().padStart(2, '0');
     clockEl.textContent = h + ':' + m + ':' + s;
   }
-  setInterval(updateClock, 1000);
   updateClock();
 
   /* ----------------------------------------------------------
@@ -487,8 +488,11 @@
           item.classList.remove('unread');
           updateNotifBadges();
           if (notifId) {
-            fetch('?route=api-mark-read&id=' + encodeURIComponent(notifId))
-              .catch(function (err) { console.error('Error marking read:', err); });
+            fetch('?route=api-mark-read', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: 'csrf_token=' + encodeURIComponent(getCsrfToken()) + '&id=' + encodeURIComponent(notifId)
+            }).catch(function (err) { console.error('Error marking read:', err); });
           }
         }
       });
@@ -530,6 +534,51 @@
     bindNotifItems();
   }
 
+  /**
+   * Retrieves the CSRF token injected by the server into a hidden meta tag.
+   */
+  function getCsrfToken() {
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') : '';
+  }
+
+  /**
+   * Opens an SSE (Server-Sent Events) stream for real-time notifications.
+   * Falls back to polling every 20s if EventSource is unavailable.
+   */
+  function initNotifStream() {
+    if (typeof EventSource === 'undefined') {
+      // Fallback: poll every 20 seconds
+      setInterval(pollNotifications, 20000);
+      return;
+    }
+
+    var source = new EventSource('?route=api-notifications-stream');
+    source.addEventListener('notifications', function (event) {
+      try {
+        var data = JSON.parse(event.data);
+        if (typeof data.unread === 'number') {
+          updateNotifBadges(data.unread);
+          var notifContainer = document.querySelector('.ad-notif-list');
+          if (notifContainer && Array.isArray(data.notifications)) {
+            renderNotifList(notifContainer, data.notifications);
+          }
+        }
+      } catch (e) {
+        console.error('SSE parse error:', e);
+      }
+    });
+    source.onerror = function (err) {
+      console.error('SSE error, falling back to polling:', err);
+      source.close();
+      // Reconnect poll
+      var fallback = setInterval(pollNotifications, 20000);
+      setTimeout(function () { clearInterval(fallback); }, 300000); // stop after 5 min
+      // Attempt reconnection once
+      setTimeout(initNotifStream, 30000);
+    };
+  }
+
   function pollNotifications() {
     fetch('?route=api-notifications')
       .then(function (res) {
@@ -553,7 +602,12 @@
     var markAllBtn = document.getElementById('adBtnMarkAllRead');
     if (markAllBtn) {
       markAllBtn.addEventListener('click', function () {
-        fetch('?route=api-mark-notifications-read', { method: 'POST' })
+        var csrfToken = getCsrfToken();
+        fetch('?route=api-mark-notifications-read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'csrf_token=' + encodeURIComponent(csrfToken)
+        })
           .then(function (res) { return res.json(); })
           .then(function () {
             document.querySelectorAll('.ad-notif-item.unread').forEach(function (el) {
@@ -590,15 +644,35 @@
   ---------------------------------------------------------- */
   function init() {
     var urlParams = new URLSearchParams(window.location.search);
-    var targetView = urlParams.get('view') || 'executive';
+    var targetView = urlParams.get('view');
+    var targetTab  = urlParams.get('tab');
+    var hash = (window.location.hash || '').replace('#', '');
+    if (!targetView && hash) {
+      if (hash.startsWith('fin-')) {
+        targetView = 'finance';
+        targetTab  = hash;
+      } else if (hash.startsWith('ops-')) {
+        targetView = 'operations';
+        targetTab  = hash;
+      } else if (hash === 'payments') {
+        targetView = 'payments';
+      } else if (hash === 'notifications' || hash === 'settings' || hash === 'executive') {
+        targetView = hash;
+      }
+    }
+    targetView = targetView || 'executive';
     switchView(targetView);
+    if (targetTab) {
+      var tabBtn = document.querySelector('.ad-view[data-view="' + targetView + '"] .ad-tab[data-tab="' + targetTab + '"]');
+      if (tabBtn) { tabBtn.click(); }
+    }
     animateCounters();
     animateHealthRing();
     animateProgressBars();
     initCharts();
     initNotifActions();
-    // Poll notifications every 20 seconds for real-time updates
-    setInterval(pollNotifications, 20000);
+    // Use SSE for real-time notifications, fallback to polling if unavailable
+    initNotifStream();
   }
 
   if (document.readyState === 'loading') {
