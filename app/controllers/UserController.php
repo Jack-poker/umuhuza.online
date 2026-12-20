@@ -1,9 +1,7 @@
 <?php
 
 class UserController {
-    public function providerDashboard($pdo) {
-        requireLogin();
-        $user = currentUser();
+    private function prepareDashboardData($pdo, $user) {
         $listings = Listing::byUser($pdo, (int) $user['id']);
         $plan = Plan::currentForUser($pdo, (int) $user['id']);
         
@@ -37,19 +35,70 @@ class UserController {
             $bStmt->execute([(int) $user['id']]);
             $blockedLeadsCount = (int)($bStmt->fetch()['total'] ?? 0);
         }
-        
-        return compact('user', 'listings', 'plan', 'matchedRequests', 'notifications', 'blockedLeadsCount', 'remainingQuota');
+
+        // Subscription expiration reminder
+        $planExpiringSoon = false;
+        $planExpiresAt = null;
+        if ($pdo && $plan && isset($plan['id']) && (int)$plan['id'] > 1) {
+            $stmt = $pdo->prepare('SELECT ends_at, status FROM user_plans WHERE user_id = ? AND plan_id = ? AND status = "active" ORDER BY id DESC LIMIT 1');
+            $stmt->execute([(int)$user['id'], (int)$plan['id']]);
+            $activePlan = $stmt->fetch();
+            if ($activePlan && !empty($activePlan['ends_at'])) {
+                $planExpiresAt = $activePlan['ends_at'];
+                $daysRemaining = (int)((strtotime($activePlan['ends_at']) - time()) / 86400);
+                if ($daysRemaining > 0 && $daysRemaining <= 7) {
+                    $planExpiringSoon = true;
+                }
+            }
+        }
+
+        $userPayments = Payment::forUser($pdo, (int)$user['id']);
+        $pendingPayment = null;
+        foreach ($userPayments as $p) {
+            if (($p['status'] ?? '') === 'pending') {
+                $pendingPayment = $p;
+                break;
+            }
+        }
+
+        return compact('user', 'listings', 'plan', 'matchedRequests', 'notifications', 'blockedLeadsCount', 'remainingQuota', 'planExpiringSoon', 'planExpiresAt', 'userPayments', 'pendingPayment');
+    }
+
+    public function agentDashboard($pdo) {
+        requireLogin();
+        $user = currentUser();
+        if (($user['account_type'] ?? '') === 'service_provider') {
+            header('Location: ?route=provider-dashboard');
+            exit;
+        }
+        $data = $this->prepareDashboardData($pdo, $user);
+        $data['categories'] = $pdo ? $pdo->query('SELECT * FROM categories WHERE id = 1')->fetchAll() : [];
+        return $data;
+    }
+
+    public function providerDashboard($pdo) {
+        requireLogin();
+        $user = currentUser();
+        if (($user['account_type'] ?? '') === 'agent') {
+            header('Location: ?route=agent-dashboard');
+            exit;
+        }
+        $data = $this->prepareDashboardData($pdo, $user);
+        $data['categories'] = $pdo ? $pdo->query('SELECT * FROM categories WHERE id != 1 ORDER BY name ASC')->fetchAll() : [];
+        return $data;
     }
 
     public function updateProfile($pdo) {
         requireLogin();
-        if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
-            flash('error', 'Invalid security token. Please try submitting the profile form again.');
-            header('Location: ?route=provider-dashboard#profile-settings');
-            exit;
-        }
         $user = currentUser();
         $userId = (int) $user['id'];
+        $dashTarget = (($user['account_type'] ?? '') === 'agent') ? '?route=agent-dashboard' : '?route=provider-dashboard';
+
+        if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+            flash('error', 'Invalid security token. Please try submitting the profile form again.');
+            header("Location: {$dashTarget}#profile-settings");
+            exit;
+        }
 
         $fullName    = sanitize($_POST['full_name'] ?? '');
         $username    = sanitize($_POST['username'] ?? '');
@@ -57,7 +106,20 @@ class UserController {
         $whatsapp    = sanitize($_POST['whatsapp'] ?? '');
         $email       = filter_var($_POST['email'] ?? '', FILTER_SANITIZE_EMAIL);
         $accountType = sanitize($_POST['account_type'] ?? 'agent');
+        if ($accountType === 'service') {
+            $accountType = 'service_provider';
+        }
         $serviceCat  = sanitize($_POST['service_category'] ?? '');
+
+        // Whitelist allowed service categories (includes transport types)
+        $allowedCategories = [
+            'electrician', 'plumber', 'mechanic', 'painter', 'technician', 'welder',
+            'cleaner', 'moving', 'security', 'it_support', 'freelancer',
+            'moto_taxi', 'cab_taxi', 'courier_delivery', 'goods_transport',
+        ];
+        if (!empty($serviceCat) && !in_array($serviceCat, $allowedCategories, true)) {
+            $serviceCat = '';
+        }
         $province    = sanitize($_POST['province'] ?? '');
         $district    = sanitize($_POST['district'] ?? '');
         $sector      = sanitize($_POST['sector'] ?? '');
@@ -65,7 +127,7 @@ class UserController {
 
         if (empty($fullName) || empty($phone) || empty($email)) {
             flash('error', 'Full Name, Phone number, and Email are required.');
-            header('Location: ?route=provider-dashboard#profile-settings');
+            header("Location: {$dashTarget}#profile-settings");
             exit;
         }
 
@@ -76,7 +138,7 @@ class UserController {
                 $chkUser->execute([$username, $userId]);
                 if ($chkUser->fetch()) {
                     flash('error', 'Username is already taken by another account.');
-                    header('Location: ?route=provider-dashboard#profile-settings');
+                    header("Location: {$dashTarget}#profile-settings");
                     exit;
                 }
             }
@@ -85,7 +147,7 @@ class UserController {
             $chkEmail->execute([$email, $userId]);
             if ($chkEmail->fetch()) {
                 flash('error', 'Email address is already taken by another account.');
-                header('Location: ?route=provider-dashboard#profile-settings');
+                header("Location: {$dashTarget}#profile-settings");
                 exit;
             }
         }
@@ -116,7 +178,7 @@ class UserController {
         if (!empty($newPassword)) {
             if (strlen($newPassword) < 6) {
                 flash('error', 'New password must be at least 6 characters.');
-                header('Location: ?route=provider-dashboard#profile-settings');
+                header("Location: {$dashTarget}#profile-settings");
                 exit;
             }
             $updateData['password_hash'] = password_hash($newPassword, PASSWORD_BCRYPT);
@@ -133,7 +195,7 @@ class UserController {
         $_SESSION['email']     = $email;
 
         flash('success', 'Your profile and contact details have been updated successfully!');
-        header('Location: ?route=provider-dashboard#profile-settings');
+        header("Location: {$dashTarget}#profile-settings");
         exit;
     }
 }

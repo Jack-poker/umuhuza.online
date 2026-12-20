@@ -1,8 +1,12 @@
 <?php
 
 function expireExpiredSubscriptions($pdo) {
-    $columns = $pdo->query('SHOW COLUMNS FROM user_plans')->fetchAll(PDO::FETCH_COLUMN);
-    $hasStatus = in_array('status', $columns, true);
+    static $hasStatusCache = null;
+    if ($hasStatusCache === null && $pdo) {
+        $columns = $pdo->query('SHOW COLUMNS FROM user_plans')->fetchAll(PDO::FETCH_COLUMN);
+        $hasStatusCache = in_array('status', $columns, true);
+    }
+    $hasStatus = $hasStatusCache ?? true;
 
     $query = 'SELECT up.id, up.user_id, up.plan_id FROM user_plans up WHERE up.ends_at IS NOT NULL AND up.ends_at < NOW()';
     if ($hasStatus) {
@@ -15,7 +19,11 @@ function expireExpiredSubscriptions($pdo) {
     foreach ($expired as $entry) {
         if ($hasStatus) {
             $pdo->prepare('UPDATE user_plans SET status = "expired" WHERE id = ?')->execute([$entry['id']]);
-            $pdo->prepare('INSERT INTO user_plans (user_id, plan_id, starts_at, ends_at, status) VALUES (?, 1, NOW(), NULL, "active")')->execute([$entry['user_id']]);
+            $existing = $pdo->prepare('SELECT id FROM user_plans WHERE user_id = ? AND plan_id = 1 AND status = "active" LIMIT 1');
+            $existing->execute([$entry['user_id']]);
+            if (!$existing->fetch()) {
+                $pdo->prepare('INSERT INTO user_plans (user_id, plan_id, starts_at, ends_at, status) VALUES (?, 1, NOW(), NULL, "active")')->execute([$entry['user_id']]);
+            }
         } else {
             $pdo->prepare('INSERT INTO user_plans (user_id, plan_id, starts_at, ends_at) VALUES (?, 1, NOW(), NULL)')->execute([$entry['user_id']]);
         }

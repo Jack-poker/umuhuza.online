@@ -30,6 +30,14 @@ CREATE TABLE IF NOT EXISTS users (
   village VARCHAR(100) NULL,
   profile_image VARCHAR(255) NULL,
   status VARCHAR(30) NOT NULL DEFAULT 'active',
+  latitude DECIMAL(10, 7) NULL DEFAULT NULL,
+  longitude DECIMAL(10, 7) NULL DEFAULT NULL,
+  altitude DOUBLE NULL DEFAULT NULL,
+  location_accuracy FLOAT NULL DEFAULT NULL,
+  altitude_accuracy FLOAT NULL DEFAULT NULL,
+  location_updated_at TIMESTAMP NULL DEFAULT NULL,
+  is_available TINYINT(1) NOT NULL DEFAULT 1,
+  gps_permission VARCHAR(20) NOT NULL DEFAULT 'prompt',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_users_role (role),
   INDEX idx_users_status (status),
@@ -44,6 +52,14 @@ CREATE TABLE IF NOT EXISTS user_plans (
   starts_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   ends_at TIMESTAMP NULL,
   status VARCHAR(30) NOT NULL DEFAULT 'active',
+  latitude DECIMAL(10, 7) NULL DEFAULT NULL,
+  longitude DECIMAL(10, 7) NULL DEFAULT NULL,
+  altitude DOUBLE NULL DEFAULT NULL,
+  location_accuracy FLOAT NULL DEFAULT NULL,
+  altitude_accuracy FLOAT NULL DEFAULT NULL,
+  location_updated_at TIMESTAMP NULL DEFAULT NULL,
+  is_available TINYINT(1) NOT NULL DEFAULT 1,
+  gps_permission VARCHAR(20) NOT NULL DEFAULT 'prompt',
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (plan_id) REFERENCES plans(id) ON DELETE CASCADE
 );
@@ -96,6 +112,12 @@ CREATE TABLE IF NOT EXISTS listings (
   title VARCHAR(160) NOT NULL,
   description TEXT NOT NULL,
   price DECIMAL(12,2) NOT NULL DEFAULT 0,
+  listing_purpose VARCHAR(20) NULL DEFAULT NULL,
+  property_type VARCHAR(60) NULL DEFAULT NULL,
+  bedrooms INT NULL DEFAULT NULL,
+  bathrooms INT NULL DEFAULT NULL,
+  property_size DECIMAL(10,2) NULL DEFAULT NULL,
+  furnished TINYINT(1) NULL DEFAULT NULL,
   province VARCHAR(100) NOT NULL,
   district VARCHAR(100) NOT NULL,
   sector VARCHAR(100) NOT NULL,
@@ -153,6 +175,17 @@ CREATE TABLE IF NOT EXISTS request_matches (
   INDEX idx_req_matches_level (match_level)
 );
 
+CREATE TABLE IF NOT EXISTS listing_likes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  listing_id INT NOT NULL,
+  user_id INT NULL,
+  user_ip VARCHAR(100) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  UNIQUE KEY unique_like (listing_id, user_ip)
+);
+
 CREATE TABLE IF NOT EXISTS listing_views (
   id INT AUTO_INCREMENT PRIMARY KEY,
   listing_id INT NOT NULL,
@@ -185,7 +218,7 @@ CREATE TABLE IF NOT EXISTS payments (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (plan_id) REFERENCES plans(id) ON DELETE CASCADE,
   INDEX idx_payments_status (status),
-  INDEX idx_payments_txn (transaction_id)
+  UNIQUE KEY uk_payments_txn (transaction_id)
 );
 
 CREATE TABLE IF NOT EXISTS notifications (

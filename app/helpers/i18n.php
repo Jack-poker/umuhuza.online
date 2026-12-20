@@ -13,16 +13,23 @@ if (isset($_GET['lang'])) {
     $requested = $_GET['lang'];
     if (in_array($requested, $allowed, true)) {
         setLang($requested);
-        // Redirect to remove the query param for clean URLs
-        $url = strtok($_SERVER["REQUEST_URI"], '?');
-        header('Location: ' . $url);
+        $queryParams = $_GET;
+        unset($queryParams['lang']);
+        $queryString = http_build_query($queryParams);
+        $baseUri = strtok($_SERVER["REQUEST_URI"] ?? '/', '?');
+        $target = $baseUri . ($queryString !== '' ? '?' . $queryString : '');
+        header('Location: ' . $target);
         exit;
     }
 }
 
 // Default language if not set
 if (!isset($_SESSION['lang'])) {
-    $_SESSION['lang'] = 'en';
+    if (isset($_COOKIE['lang']) && in_array($_COOKIE['lang'], ['en', 'fr', 'rw'], true)) {
+        $_SESSION['lang'] = $_COOKIE['lang'];
+    } else {
+        $_SESSION['lang'] = 'en';
+    }
 }
 
 function setLang(string $lang): void {

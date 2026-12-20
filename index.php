@@ -1,19 +1,54 @@
 <?php
+ob_start();
 if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.cookie_httponly', 1);
     ini_set('session.use_only_cookies', 1);
     ini_set('session.gc_maxlifetime', 86400); // 24-hour session lifetime
     session_start();
-    // Load translation helper early
-    require_once __DIR__ . '/app/helpers/i18n.php';
 }
+// Load environment variables from .env file
+$envPath = __DIR__ . '/.env';
+if (file_exists($envPath)) {
+    $lines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        // Skip comments and empty lines
+        if (trim($line) === '' || strpos(trim($line), '#') === 0) {
+            continue;
+        }
+        // Handle KEY=VALUE format
+        if (preg_match('/^([A-Z_]+)=(.*)$/', trim($line), $matches)) {
+            $key = $matches[1];
+            $value = $matches[2];
+            // Remove surrounding quotes if present
+            if (($value === '"' . $value . '"' || $value === "'" . $value . "'") && strlen($value) > 1) {
+                $value = substr($value, 1, -1);
+            }
+            putenv($key . '=' . $value);
+        }
+    }
+}
+// Load translation helper early
+require_once __DIR__ . '/app/helpers/i18n.php';
 
 require_once __DIR__ . '/app/config/constants.php';
+
+// Ensure public/uploads exists with write permissions on startup
+$appUploadsDir = __DIR__ . '/public/uploads';
+if (!is_dir($appUploadsDir)) {
+    $prevUmask = @umask(0);
+    @mkdir($appUploadsDir, 0777, true);
+    @chmod($appUploadsDir, 0777);
+    @umask($prevUmask);
+} elseif (!is_writable($appUploadsDir)) {
+    @chmod($appUploadsDir, 0777);
+}
+
 require_once __DIR__ . '/app/config/database.php';
 require_once __DIR__ . '/app/helpers/security.php';
 generateCsrfToken();
 require_once __DIR__ . '/app/helpers/functions.php';
 require_once __DIR__ . '/app/helpers/location.php';
+require_once __DIR__ . '/app/helpers/metrics.php';
 require_once __DIR__ . '/app/helpers/ranking.php';
 require_once __DIR__ . '/app/helpers/upload.php';
 require_once __DIR__ . '/app/helpers/auth.php';
@@ -34,6 +69,7 @@ require_once __DIR__ . '/app/controllers/PaymentController.php';
 require_once __DIR__ . '/app/controllers/NotificationController.php';
 require_once __DIR__ . '/app/controllers/AdminController.php';
 require_once __DIR__ . '/app/controllers/UserController.php';
+require_once __DIR__ . '/app/controllers/AIController.php';
 
 $route = $_GET['route'] ?? 'home';
 if (!empty($_GET['auto_location'])) {
@@ -49,7 +85,7 @@ if ($route === 'logout') {
 }
 
 if ($route === 'register-submit') {
-    if (!checkRateLimit('register', 3, 600)) {
+    if (!checkRateLimit('register', 10, 300)) {
         flash('error', 'Too many registration attempts. Please wait 10 minutes before trying again.');
         header('Location: ?route=register');
         exit;
@@ -73,10 +109,15 @@ if ($route === 'update-profile') {
 if ($route === 'create-listing') {
     if (!checkRateLimit('create_listing', 10, 3600)) {
         flash('error', 'Listing creation rate limit reached. Please wait before submitting more listings.');
-        header('Location: ?route=provider-dashboard');
+        $u = currentUser();
+        $target = ($u && ($u['account_type'] ?? '') === 'agent') ? '?route=agent-dashboard' : '?route=provider-dashboard';
+        header("Location: {$target}");
         exit;
     }
     (new ListingController())->create($pdo);
+}
+if ($route === 'update-listing') {
+    (new ListingController())->update($pdo);
 }
 if ($route === 'submit-request') {
     if (!checkRateLimit('submit_request', 5, 300)) {
@@ -89,7 +130,9 @@ if ($route === 'submit-request') {
 if ($route === 'upgrade-plan') {
     if (!checkRateLimit('upgrade_plan', 5, 300)) {
         flash('error', 'Too many payment requests. Please wait a few minutes.');
-        header('Location: ?route=provider-dashboard');
+        $u = currentUser();
+        $target = ($u && ($u['account_type'] ?? '') === 'agent') ? '?route=agent-dashboard' : '?route=provider-dashboard';
+        header("Location: {$target}");
         exit;
     }
     (new PaymentController())->upgrade($pdo);
@@ -169,7 +212,11 @@ if ($route === 'api-locations') {
 
 if ($route === 'api-mark-notifications-read') {
     header('Content-Type: application/json');
-    if (isLoggedIn() && $pdo) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isLoggedIn() && $pdo) {
+        if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+            echo json_encode(['success' => false, 'error' => 'invalid_csrf']);
+            exit;
+        }
         NotificationModel::markAllRead($pdo, (int) $_SESSION['user_id']);
         echo json_encode(['success' => true]);
     } else {
@@ -180,8 +227,12 @@ if ($route === 'api-mark-notifications-read') {
 
 if ($route === 'api-mark-read') {
     header('Content-Type: application/json');
-    if (isLoggedIn() && $pdo) {
-        $id = (int)($_GET['id'] ?? 0);
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isLoggedIn() && $pdo) {
+        if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+            echo json_encode(['success' => false, 'error' => 'invalid_csrf']);
+            exit;
+        }
+        $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
         $stmt = $pdo->prepare('UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?');
         $stmt->execute([$id, (int)$_SESSION['user_id']]);
         echo json_encode(['success' => true]);
@@ -212,10 +263,155 @@ if ($route === 'push-subscribe') {
     exit;
 }
 
+/**
+ * Real-time location and presence update API for providers.
+ * Validates GPS coordinate bounds, horizontal accuracy, altitude,
+ * enforces user-scoped authentication, rate-limiting, and opt-out/revocation.
+ */
+if ($route === 'api-update-location') {
+    header('Content-Type: application/json; charset=utf-8');
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        echo json_encode(['success' => false, 'error' => 'method_not_allowed']);
+        exit;
+    }
+    if (!isLoggedIn() || !$pdo) {
+        echo json_encode(['success' => false, 'error' => 'unauthorized']);
+        exit;
+    }
+
+    $userId = (int)$_SESSION['user_id'];
+    
+    // Check for opt-out or revocation
+    $optOut = !empty($_POST['opt_out']) || ($_POST['gps_permission'] ?? '') === 'denied';
+    if ($optOut) {
+        $stmt = $pdo->prepare("UPDATE users SET latitude = NULL, longitude = NULL, altitude = NULL, location_accuracy = NULL, altitude_accuracy = NULL, location_updated_at = NULL, gps_permission = 'denied' WHERE id = ?");
+        $stmt->execute([$userId]);
+        echo json_encode(['success' => true, 'action' => 'opted_out', 'status' => 'location_cleared']);
+        exit;
+    }
+
+    $rawLat = $_POST['latitude'] ?? null;
+    $rawLng = $_POST['longitude'] ?? null;
+    if ($rawLat === null || $rawLng === null || !is_numeric($rawLat) || !is_numeric($rawLng)) {
+        echo json_encode(['success' => false, 'error' => 'invalid_coordinates', 'message' => 'Latitude and longitude must be valid numbers']);
+        exit;
+    }
+
+    $lat = (float)$rawLat;
+    $lng = (float)$rawLng;
+
+    // Strict coordinate bounds validation
+    if ($lat < -90.0 || $lat > 90.0 || $lng < -180.0 || $lng > 180.0) {
+        echo json_encode(['success' => false, 'error' => 'out_of_bounds', 'message' => 'Coordinates out of valid range (-90 to 90 lat, -180 to 180 lng)']);
+        exit;
+    }
+    // Strict coordinate bounds validation for Rwanda (-2.9 to -1.0 lat, 28.8 to 30.9 lng)
+    if ($lat < -2.9 || $lat > -1.0 || $lng < 28.8 || $lng > 30.9) {
+        echo json_encode([
+            'success' => false, 
+            'error' => 'out_of_bounds', 
+            'message' => 'Coordinates must be within Rwanda (-2.9 to -1.0 Latitude, 28.8 to 30.9 Longitude)'
+        ]);
+        exit;
+    }
+
+    // Horizontal accuracy in meters
+    $accuracy = isset($_POST['accuracy']) && is_numeric($_POST['accuracy']) ? max(0.0, (float)$_POST['accuracy']) : null;
+
+    // Altitude and Altitude Accuracy (vertical elevation - strictly distinct from horizontal coords)
+    $altitude = isset($_POST['altitude']) && is_numeric($_POST['altitude']) ? (float)$_POST['altitude'] : null;
+    $altitudeAccuracy = isset($_POST['altitude_accuracy']) && is_numeric($_POST['altitude_accuracy']) ? max(0.0, (float)$_POST['altitude_accuracy']) : null;
+
+    $permission = in_array($_POST['gps_permission'] ?? '', ['granted', 'denied', 'prompt']) ? $_POST['gps_permission'] : 'granted';
+    $isAvailable = isset($_POST['is_available']) ? (int)$_POST['is_available'] : 1;
+
+    // Rate-limiting & battery preservation: avoid redundant DB writes if moved < 30m within 10 seconds
+    $prevStmt = $pdo->prepare("SELECT latitude, longitude, location_updated_at FROM users WHERE id = ?");
+    $prevStmt->execute([$userId]);
+    $prev = $prevStmt->fetch(PDO::FETCH_ASSOC);
+
+    if ($prev && !empty($prev['location_updated_at'])) {
+        $lastTime = strtotime($prev['location_updated_at']);
+        $elapsed = time() - $lastTime;
+        if ($elapsed < 10 && $prev['latitude'] !== null && $prev['longitude'] !== null) {
+            // Haversine distance from previous coordinate
+            $dLat = deg2rad($lat - (float)$prev['latitude']);
+            $dLng = deg2rad($lng - (float)$prev['longitude']);
+            $a = sin($dLat / 2) * sin($dLat / 2) + cos(deg2rad((float)$prev['latitude'])) * cos(deg2rad($lat)) * sin($dLng / 2) * sin($dLng / 2);
+            $distMeters = 6371000 * 2 * atan2(sqrt($a), sqrt(1 - $a));
+            if ($distMeters < 30) {
+                echo json_encode([
+                    'success' => true,
+                    'cached' => true,
+                    'message' => 'Location unchanged within throttle threshold',
+                    'updated_at' => $prev['location_updated_at']
+                ]);
+                exit;
+            }
+        }
+    }
+
+    // Persist verified coordinates
+    $updateStmt = $pdo->prepare("
+        UPDATE users SET 
+            latitude = :lat,
+            longitude = :lng,
+            altitude = :alt,
+            location_accuracy = :acc,
+            altitude_accuracy = :alt_acc,
+            location_updated_at = NOW(),
+            gps_permission = :perm,
+            is_available = :avail
+        WHERE id = :id
+    ");
+
+    $updateStmt->execute([
+        'lat' => $lat,
+        'lng' => $lng,
+        'alt' => $altitude,
+        'acc' => $accuracy,
+        'alt_acc' => $altitudeAccuracy,
+        'perm' => $permission,
+        'avail' => $isAvailable,
+        'id' => $userId,
+    ]);
+
+    echo json_encode([
+        'success' => true,
+        'latitude' => $lat,
+        'longitude' => $lng,
+        'accuracy' => $accuracy,
+        'altitude' => $altitude,
+        'altitude_accuracy' => $altitudeAccuracy,
+        'updated_at' => date('Y-m-d H:i:s'),
+        'is_available' => $isAvailable,
+        'message' => 'Location updated successfully'
+    ]);
+    exit;
+}
+
+if ($route === 'api-toggle-availability') {
+    header('Content-Type: application/json; charset=utf-8');
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isLoggedIn() || !$pdo) {
+        echo json_encode(['success' => false, 'error' => 'unauthorized']);
+        exit;
+    }
+    $userId = (int)$_SESSION['user_id'];
+    $stmt = $pdo->prepare("UPDATE users SET is_available = CASE WHEN is_available = 1 THEN 0 ELSE 1 END WHERE id = ?");
+    $stmt->execute([$userId]);
+    $newStatus = (int)$pdo->query("SELECT is_available FROM users WHERE id = $userId")->fetchColumn();
+    echo json_encode(['success' => true, 'is_available' => $newStatus]);
+    exit;
+}
+
 if ($route === 'api-archive') {
     header('Content-Type: application/json');
-    if (isLoggedIn() && $pdo) {
-        $id = (int)($_GET['id'] ?? 0);
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isLoggedIn() && $pdo) {
+        if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+            echo json_encode(['success' => false, 'error' => 'invalid_csrf']);
+            exit;
+        }
+        $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
         $stmt = $pdo->prepare('UPDATE notifications SET is_archived = 1 WHERE id = ? AND user_id = ?');
         $stmt->execute([$id, (int)$_SESSION['user_id']]);
         echo json_encode(['success' => true]);
@@ -225,18 +421,143 @@ if ($route === 'api-archive') {
     exit;
 }
 
-$allListings = $pdo ? Listing::all($pdo) : [];
+/**
+ * Server-Sent Events stream for real-time notification delivery.
+ * Emits a JSON payload whenever the client's notification state changes,
+ * plus periodic keep-alive heartbeats to hold the connection open.
+ */
+if ($route === 'api-marketplace-live') {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-cache, no-store, must-revalidate');
+    if (!$pdo) {
+        echo json_encode(['total_active' => 0, 'latest_id' => 0, 'signature' => '', 'has_changed' => false]);
+        exit;
+    }
+    $lastSig = trim($_GET['sig'] ?? '');
+    $listingColumns = $pdo->query("SHOW COLUMNS FROM listings")->fetchAll(PDO::FETCH_COLUMN);
+    $propertyTypeSelect = in_array('property_type', $listingColumns, true)
+        ? "COALESCE(l.property_type, '')"
+        : "''";
+    $listingPurposeSelect = in_array('listing_purpose', $listingColumns, true)
+        ? "COALESCE(l.listing_purpose, '')"
+        : "''";
+    $activeRows = $pdo->query("
+        SELECT l.id, l.price, l.status, l.category_id, l.plan_id, 
+               {$propertyTypeSelect} AS property_type,
+               {$listingPurposeSelect} AS listing_purpose,
+               COALESCE(l.province, '') AS province, 
+               COALESCE(l.district, '') AS district, 
+               l.title,
+               COALESCE((SELECT MAX(id) FROM listing_images WHERE listing_id = l.id), 0) AS max_img_id
+        FROM listings l 
+        WHERE l.status IN ('approved', 'active') 
+        ORDER BY l.id ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+    $activeCount = count($activeRows);
+    $maxId = !empty($activeRows) ? (int)$activeRows[count($activeRows) - 1]['id'] : 0;
+    
+    // Comprehensive signature covers IDs, price, status, category, plan/tier, classification, location, title, and images
+    $sigContent = '';
+    foreach ($activeRows as $r) {
+        $sigContent .= $r['id'] . ':' . $r['price'] . ':' . $r['status'] . ':' . $r['category_id'] . ':' . $r['plan_id'] . ':' . $r['property_type'] . ':' . $r['listing_purpose'] . ':' . $r['province'] . ':' . $r['district'] . ':' . $r['title'] . ':' . $r['max_img_id'] . '|';
+    }
+    $signature = md5($sigContent);
+    $hasChanged = ($lastSig !== '' && $signature !== $lastSig);
+
+    $listingsData = [];
+    if ($hasChanged || !empty($_GET['include_listings'])) {
+        expireExpiredSubscriptions($pdo);
+        $allActive = Listing::active($pdo);
+        $rankedActive = rankListings($allActive);
+        foreach ($rankedActive as $item) {
+            $listingsData[] = [
+                'id' => (int)$item['id'],
+                'title' => $item['title'] ?? '',
+                'price' => (float)($item['price'] ?? 0),
+                'category_name' => $item['category_name'] ?? '',
+                'property_type' => $item['property_type'] ?? '',
+                'listing_purpose' => $item['listing_purpose'] ?? '',
+                'province' => $item['province'] ?? '',
+                'district' => $item['district'] ?? '',
+                'plan_name' => $item['plan_name'] ?? '',
+                'html' => renderListingCardHtml($item, $pdo)
+            ];
+        }
+    }
+
+    echo json_encode([
+        'total_active' => $activeCount,
+        'latest_id'   => $maxId,
+        'signature'   => $signature,
+        'has_changed' => $hasChanged,
+        'listings'    => $listingsData
+    ]);
+    exit;
+}
+
+if ($route === 'api-notifications-stream') {
+    if (!isLoggedIn() || !$pdo) {
+        header('Content-Type: application/json');
+        echo json_encode(['unread' => 0, 'notifications' => []]);
+        exit;
+    }
+
+    $userId = (int) $_SESSION['user_id'];
+
+    // Disable output buffering and compression so events flush immediately
+    while (ob_get_level() > 0) {
+        ob_end_flush();
+    }
+    @ini_set('zlib.output_compression', '0');
+    @ini_set('output_buffering', '0');
+    ignore_user_abort(false);
+    set_time_limit(0);
+
+    header('Content-Type: text/event-stream; charset=utf-8');
+    header('Cache-Control: no-cache, no-store, must-revalidate');
+    header('Connection: keep-alive');
+    header('X-Accel-Buffering: no');
+
+    $lastSignature = null;
+    $maxSeconds = 300;
+    $started = time();
+
+    while (!connection_aborted() && (time() - $started) < $maxSeconds) {
+        $unread = NotificationModel::unreadCount($pdo, $userId);
+        $notifications = NotificationModel::all($pdo, $userId);
+        $matchedLeadsCount = (int)$pdo->query("SELECT COUNT(*) FROM request_matches WHERE provider_id = {$userId} AND status IN ('pending', 'delivered')")->fetchColumn();
+
+        // Only emit when the state actually changed
+        $signature = $unread . ':' . count($notifications) . ':' . ($notifications[0]['id'] ?? 0) . ':' . ($notifications[0]['created_at'] ?? '');
+
+        if ($signature !== $lastSignature) {
+            $payload = json_encode([
+                'unread' => $unread,
+                'notifications' => $notifications,
+                'leads_count' => $matchedLeadsCount,
+            ]);
+            echo "event: notifications\n";
+            echo "data: {$payload}\n\n";
+            flush();
+            $lastSignature = $signature;
+        } else {
+            // Keep-alive heartbeat
+            echo ": keep-alive\n\n";
+            flush();
+        }
+
+        // Poll interval for server-side change detection
+        usleep(3000000); // 3 seconds
+    }
+
+    exit;
+}
+
+$allListings = $pdo ? Listing::active($pdo) : [];
 if ($pdo) {
     expireExpiredSubscriptions($pdo);
 }
 $ranked = rankListings($allListings);
-if (empty($ranked)) {
-    $ranked = [
-        ['id' => 1, 'title' => 'Luxury 3-bedroom house in Kigali', 'description' => 'Modern family home with premium finishes, secure compound, and fast access to Kigali city center.', 'price' => 95000000, 'province' => 'Kigali', 'district' => 'Gasabo', 'rating' => 4.9, 'plan_id' => 3, 'plan_name' => 'Super', 'category_name' => 'Real Estate', 'featured' => 1, 'provider_name' => 'Kigali Realty Hub', 'image_url' => 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=80'],
-        ['id' => 2, 'title' => 'Fast TV repair and panel fixes', 'description' => 'Verified electronics repair team for TVs, panels, and small home appliances.', 'price' => 35000, 'province' => 'Kigali', 'district' => 'Nyarugenge', 'rating' => 4.8, 'plan_id' => 2, 'plan_name' => 'Premium', 'category_name' => 'Technical Service', 'featured' => 1, 'provider_name' => 'Urban Tech Rwanda', 'image_url' => 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=80'],
-        ['id' => 3, 'title' => 'Trusted plumbing and leak repair', 'description' => 'Reliable plumbing support for leaks, pipe fitting, and urgent household maintenance.', 'price' => 45000, 'province' => 'Rwanda', 'district' => 'Muhanga', 'rating' => 4.7, 'plan_id' => 2, 'plan_name' => 'Premium', 'category_name' => 'Plumbing', 'featured' => 1, 'provider_name' => 'HomeFix Rwanda', 'image_url' => 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?auto=format&fit=crop&w=900&q=80'],
-    ];
-}
 $listings = $ranked;
 $requests = $pdo ? RequestModel::all($pdo) : [];
 $featuredListings = array_filter($ranked, function ($item) {
@@ -253,8 +574,35 @@ $zoneAgentCount = 0;
 $zoneServiceCount = 0;
 if ($pdo) {
     $providers = User::providers($pdo);
+    $providerIds = array_map(fn($p) => (int)$p['id'], $providers);
+    if (!empty($providerIds)) {
+        $placeholders = implode(',', array_map(fn($i) => '?', $providerIds));
+        $stmt = $pdo->prepare("
+            SELECT l.*, c.name AS category_name, p.name AS plan_name, u.full_name AS provider_name, u.phone, u.whatsapp,
+                   (SELECT image_path FROM listing_images WHERE listing_id = l.id ORDER BY id ASC LIMIT 1) AS image_path
+            FROM listings l 
+            LEFT JOIN categories c ON c.id = l.category_id 
+            LEFT JOIN plans p ON p.id = l.plan_id 
+            LEFT JOIN users u ON u.id = l.user_id 
+            WHERE l.user_id IN ({$placeholders})
+            ORDER BY l.created_at DESC
+        ");
+        $stmt->execute($providerIds);
+        $allProviderListings = $stmt->fetchAll();
+    } else {
+        $allProviderListings = [];
+    }
+    $providerListingMap = [];
+    foreach ($allProviderListings as $l) {
+        $pid = (int)$l['user_id'];
+        if (!isset($providerListingMap[$pid])) $providerListingMap[$pid] = [];
+        $providerListingMap[$pid][] = $l;
+    }
+    $topProviders = [];
+    $zoneAgentCount = 0;
+    $zoneServiceCount = 0;
     foreach ($providers as $provider) {
-        $providerListings = Listing::byUser($pdo, (int) $provider['id']);
+        $providerListings = $providerListingMap[(int)$provider['id']] ?? [];
         $providerKind = 'service';
         if (!empty($providerListings)) {
             $firstCategory = $providerListings[0]['category_name'] ?? '';
@@ -267,16 +615,21 @@ if ($pdo) {
         } else {
             $zoneServiceCount++;
         }
-        $avgRating = count($providerListings) > 0 ? round(array_sum(array_column($providerListings, 'rating')) / count($providerListings), 1) : 4.6;
+        $avgRating = count($providerListings) > 0 ? round(array_sum(array_column($providerListings, 'rating')) / count($providerListings), 1) : 0;
         $topProviders[] = [
             'id' => $provider['id'],
             'full_name' => $provider['full_name'],
             'username' => $provider['username'],
-            'phone' => $provider['phone'],
-            'whatsapp' => $provider['whatsapp'],
+            'phone' => $provider['phone'] ?? '',
+            'whatsapp' => $provider['whatsapp'] ?? ($provider['phone'] ?? ''),
             'rating' => $avgRating,
             'service_category' => !empty($provider['service_category']) ? $provider['service_category'] : ($providerListings[0]['category_name'] ?? 'General Service'),
-            'distance' => sprintf('%.1f km', 1.0 + (count($topProviders) * 0.3)),
+            'distance' => null,
+            'latitude' => !empty($provider['latitude']) ? (float)$provider['latitude'] : null,
+            'longitude' => !empty($provider['longitude']) ? (float)$provider['longitude'] : null,
+            'location_accuracy' => !empty($provider['location_accuracy']) ? (float)$provider['location_accuracy'] : null,
+            'location_updated_at' => $provider['location_updated_at'] ?? null,
+            'is_available' => (int)($provider['is_available'] ?? 1),
             'provider_kind' => $providerKind,
             'province' => $providerListings[0]['province'] ?? $provider['province'] ?? '',
             'district' => $providerListings[0]['district'] ?? $provider['district'] ?? '',
@@ -284,48 +637,100 @@ if ($pdo) {
         ];
     }
 }
-if (empty($topProviders)) {
-    $topProviders = [
-        ['full_name' => 'Kigali Home Fix', 'username' => 'homefix', 'phone' => '+250788367073', 'whatsapp' => '+250788367073', 'rating' => 4.9, 'service_category' => 'Plumbing & Repairs', 'distance' => '1.2 km', 'provider_kind' => 'service', 'province' => 'Kigali', 'district' => 'Gasabo'],
-        ['full_name' => 'Urban Tech Rwanda', 'username' => 'urbantech', 'phone' => '+250788367073', 'whatsapp' => '+250788367073', 'rating' => 4.8, 'service_category' => 'TV & Electronics', 'distance' => '2.1 km', 'provider_kind' => 'service', 'province' => 'Kigali', 'district' => 'Nyarugenge'],
-        ['full_name' => 'Smart Realty Hub', 'username' => 'smartrealty', 'phone' => '+250788367073', 'whatsapp' => '+250788367073', 'rating' => 4.7, 'service_category' => 'Real Estate', 'distance' => '3.0 km', 'provider_kind' => 'agent', 'province' => 'Kigali', 'district' => 'Kicukiro'],
-    ];
-    $zoneAgentCount = 1;
-    $zoneServiceCount = 2;
-}
+
 $heroSlides = [];
-if (!empty($featuredListings)) {
-    foreach (array_slice($featuredListings, 0, 5) as $item) {
-        $heroSlides[] = [
-            'title' => $item['title'],
-            'location' => trim(($item['province'] ?? '') . ' / ' . ($item['district'] ?? '')),
-            'rating' => (float)($item['rating'] ?? 4.5),
-            'badge' => $item['plan_name'] ?? 'Featured',
-            'category' => $item['category_name'] ?? 'Marketplace',
-            'phone' => $item['phone'] ?? '+250788367073',
-            'whatsapp' => $item['whatsapp'] ?? '+250788367073',
-            'image' => listingCoverUrl($item),
-        ];
+    if (!empty($featuredListings)) {
+        foreach (array_slice($featuredListings, 0, 5) as $item) {
+            $heroSlides[] = [
+                'title' => $item['title'],
+                'location' => trim(($item['province'] ?? '') . ' / ' . ($item['district'] ?? '')),
+                'badge' => $item['plan_name'] ?? 'Featured',
+                'category' => $item['category_name'] ?? 'Marketplace',
+                'phone' => $item['phone'] ?? '',
+                'whatsapp' => $item['whatsapp'] ?? ($item['phone'] ?? ''),
+                'image' => listingCoverUrl($item),
+            ];
+        }
     }
-}
-if (empty($heroSlides)) {
-    $heroSlides = [
-        ['title' => 'Featured house in Kigali', 'location' => 'Kigali / Gasabo', 'rating' => 4.9, 'badge' => 'Premium', 'category' => 'Real Estate', 'phone' => '+250788367073', 'whatsapp' => '+250788367073', 'image' => 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=80'],
-        ['title' => 'TV repair specialists', 'location' => 'Kigali / Nyarugenge', 'rating' => 4.8, 'badge' => 'Trending', 'category' => 'Technical Service', 'phone' => '+250788367073', 'whatsapp' => '+250788367073', 'image' => 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=80'],
-        ['title' => 'Plumbing and maintenance', 'location' => 'Rwanda / Nationwide', 'rating' => 4.7, 'badge' => 'Popular', 'category' => 'Services', 'phone' => '+250788367073', 'whatsapp' => '+250788367073', 'image' => 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?auto=format&fit=crop&w=900&q=80'],
-    ];
-}
-switch ($route) {
-    case 'listings':
-        $listings = $ranked;
-        include __DIR__ . '/views/public/listings.php';
-        break;
-    case 'listing':
-        $listing = $pdo ? Listing::find($pdo, (int)($_GET['id'] ?? 0)) : null;
-        if (!$listing) { $listing = ['title' => 'Listing not found']; }
-        $providerListings = $listing && $pdo ? Listing::byUser($pdo, (int) $listing['user_id']) : [];
-        include __DIR__ . '/views/public/listing.php';
-        break;
+    if ($route === 'api-ai-chat') {
+        require_once __DIR__ . '/app/controllers/AIController.php';
+        AIController::chat($pdo);
+        exit;
+    }
+    
+    if ($route === 'api-like-toggle') {
+        header('Content-Type: application/json');
+        $listingId = (int)($_POST['listing_id'] ?? $_GET['listing_id'] ?? 0);
+        if ($listingId <= 0) {
+            echo json_encode(['success' => false, 'error' => 'invalid_listing_id']);
+            exit;
+        }
+        if (!$pdo) {
+            echo json_encode(['success' => false, 'error' => 'db_unavailable']);
+            exit;
+        }
+        $listing = Listing::find($pdo, $listingId);
+        if (!$listing) {
+            echo json_encode(['success' => false, 'error' => 'listing_not_found']);
+            exit;
+        }
+        $userIp = $_SERVER['REMOTE_ADDR'] ?? null;
+        $userId = isLoggedIn() ? (int) $_SESSION['user_id'] : null;
+        $stmt = $pdo->prepare('SELECT id FROM listing_likes WHERE listing_id = ? AND user_ip = ?');
+        $stmt->execute([$listingId, $userIp]);
+        $existing = $stmt->fetch();
+        if ($existing) {
+            $stmt = $pdo->prepare('DELETE FROM listing_likes WHERE id = ?');
+            $stmt->execute([$existing['id']]);
+            $liked = false;
+        } else {
+            $stmt = $pdo->prepare('INSERT INTO listing_likes (listing_id, user_id, user_ip) VALUES (?, ?, ?)');
+            $stmt->execute([$listingId, $userId, $userIp]);
+            $liked = true;
+        }
+        $likeCount = Listing::getLikeCount($pdo, $listingId);
+        echo json_encode(['success' => true, 'liked' => $liked, 'count' => $likeCount]);
+        exit;
+    }
+    
+    if ($route === 'api-like-count') {
+        header('Content-Type: application/json');
+        $listingId = (int)($_GET['listing_id'] ?? 0);
+        $count = $pdo ? Listing::getLikeCount($pdo, $listingId) : 0;
+        echo json_encode(['success' => true, 'count' => $count]);
+        exit;
+    }
+    
+    
+    switch ($route) {
+        case 'listings':
+            $listings = $ranked;
+            include __DIR__ . '/views/public/listings.php';
+            break;
+        case 'listing':
+            $listing = $pdo ? Listing::find($pdo, (int)($_GET['id'] ?? 0)) : null;
+            if (!$listing) { $listing = ['title' => 'Listing not found']; }
+            $images = $listing && $pdo ? Listing::images($pdo, (int) ($listing['id'] ?? 0)) : [];
+            $providerListings = $listing && $pdo ? Listing::byUser($pdo, (int) $listing['user_id']) : [];
+            $viewCount = $listing && $pdo ? Listing::getViewCount($pdo, (int)($listing['id'] ?? 0)) : 0;
+            $likeCount = $listing && $pdo ? Listing::getLikeCount($pdo, (int)($listing['id'] ?? 0)) : 0;
+            
+            // Record view with session deduplication
+            if ($listing && $pdo) {
+                $sessionKey = 'listing_view_' . (int)$listing['id'];
+                $lastView = $_SESSION[$sessionKey] ?? 0;
+                $now = time();
+                if ($now - $lastView >= 1800) {
+                    $_SESSION[$sessionKey] = $now;
+                    $userIp = $_SERVER['REMOTE_ADDR'] ?? null;
+                    try {
+                        $stmt = $pdo->prepare('INSERT INTO listing_views (listing_id, user_ip) VALUES (?, ?)');
+                        $stmt->execute([(int)$listing['id'], $userIp]);
+                    } catch (\Throwable $e) {}
+                }
+            }
+            include __DIR__ . '/views/public/listing.php';
+            break;
     case 'provider-profile':
         $profileData = (new ListingController())->profile($pdo);
         extract($profileData);
@@ -339,6 +744,11 @@ switch ($route) {
         break;
     case 'forgot-password':
         include __DIR__ . '/views/auth/forgot-password.php';
+        break;
+    case 'agent-dashboard':
+        $data = (new UserController())->agentDashboard($pdo);
+        extract($data);
+        include __DIR__ . '/views/agent/dashboard.php';
         break;
     case 'provider-dashboard':
         $data = (new UserController())->providerDashboard($pdo);
@@ -357,3 +767,6 @@ switch ($route) {
         $listings = $ranked;
         include __DIR__ . '/views/public/home.php';
 }
+
+
+

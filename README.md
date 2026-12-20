@@ -16,3 +16,19 @@ A production-ready PHP/MySQL marketplace app with:
 4. Run with any PHP server:
    php -S localhost:8000
 5. Open http://localhost:8000/
+
+## Create the first admin account
+
+For the first administrator, use the local PowerShell setup script rather than
+the public registration form. It prompts for account details and a hidden,
+confirmed password, then inserts an active admin account into the configured
+database. The password is hashed before it is stored.
+
+From the project directory, run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\create-admin.ps1
+```
+
+The script refuses to run over the web or create another admin if one already
+exists. Do not share the password entered at the prompt.

@@ -38,15 +38,46 @@ class RequestController {
                 $targetType = 'service_provider';
                 $targetCategory = 'general';
 
-                if (strpos($text, 'real estate') !== false || strpos($text, 'house') !== false || strpos($text, 'apartment') !== false || strpos($text, 'property') !== false || strpos($text, 'rent') !== false || strpos($text, 'land') !== false || strpos($text, 'plot') !== false || strpos($text, 'room') !== false || strpos($text, 'sell') !== false || strtolower($reqType) === 'real estate') {
+                // Structured type submitted directly from the request form
+                $structuredTypeMap = [
+                    'moto_taxi'        => 'moto_taxi',
+                    'cab_taxi'         => 'cab_taxi',
+                    'courier_delivery' => 'courier_delivery',
+                    'goods_transport'  => 'goods_transport',
+                    'moving'           => 'moving',
+                    'real_estate'      => '__agent__',
+                    'real estate'      => '__agent__',
+                ];
+                $mappedType = $structuredTypeMap[strtolower(trim($reqType))] ?? null;
+
+                if ($mappedType === '__agent__' || strpos($text, 'real estate') !== false || strpos($text, 'apartment') !== false || strpos($text, 'property') !== false || strpos($text, 'plot') !== false || (preg_match('/\b(rent|land|room|sell)\b/', $text) && !preg_match('/\b(moto|taxi|courier|parcel|cargo|moving|kwimuka)\b/', $text))) {
                     $targetType = 'agent';
                     $targetCategory = 'all';
+                } elseif ($mappedType !== null) {
+                    // Structured transport type was submitted – use it directly
+                    $targetCategory = $mappedType;
                 } else {
-                    if (strpos($text, 'electric') !== false || strpos($text, 'power') !== false || strpos($text, 'wiring') !== false || strpos($text, 'light') !== false) {
+                    // Text-based classification — transport must be checked FIRST
+                    // to prevent moto/taxi keywords from falling into 'mechanic'
+                    if (preg_match('/\b(moto taxi|motorcycle taxi|taxi ya moto|motari|bodaboda|nkeneye moto)\b/u', $text)) {
+                        $targetCategory = 'moto_taxi';
+                    } elseif (preg_match('/\b(car taxi|taxi y.imodoka|private cab|private car|private hire|voiture|nshaka taxi|uber)\b/u', $text)
+                              || (preg_match('/\btaxi\b/', $text) && !preg_match('/\b(moto|motorcycle|bodaboda)\b/', $text))) {
+                        $targetCategory = 'cab_taxi';
+                    } elseif (preg_match('/\b(parcel|courier|colis|package|kohereza colis|isanduku|deliver)\b/u', $text)) {
+                        $targetCategory = 'courier_delivery';
+                    } elseif (preg_match('/\b(goods transport|cargo|freight|gutwara imizigo|imizigo|truck transport)\b/u', $text)) {
+                        $targetCategory = 'goods_transport';
+                    } elseif (preg_match('/\b(house moving|office moving|moving furniture|kwimuka|kwimura ibikoresho)\b/u', $text)
+                              || (preg_match('/\b(move|moving|logistic|pack|shift)\b/', $text) && !preg_match('/\b(moto|taxi|car|truck cargo|freight)\b/', $text))) {
+                        $targetCategory = 'moving';
+                    } elseif (strpos($text, 'electric') !== false || strpos($text, 'power') !== false || strpos($text, 'wiring') !== false || strpos($text, 'light') !== false) {
                         $targetCategory = 'electrician';
                     } elseif (strpos($text, 'plumb') !== false || strpos($text, 'leak') !== false || strpos($text, 'pipe') !== false || strpos($text, 'water') !== false || strpos($text, 'clog') !== false || strpos($text, 'toilet') !== false || strpos($text, 'sink') !== false) {
                         $targetCategory = 'plumber';
-                    } elseif (strpos($text, 'car ') !== false || strpos($text, 'motor') !== false || strpos($text, 'engine') !== false || strpos($text, 'vehicle') !== false || strpos($text, 'mechanic') !== false || strpos($text, 'brake') !== false) {
+                    } elseif (strpos($text, 'engine') !== false || strpos($text, 'mechanic') !== false || strpos($text, 'brake') !== false
+                              || (strpos($text, 'motor') !== false && !preg_match('/\b(moto taxi|motorcycle taxi|motari|bodaboda)\b/', $text))
+                              || (preg_match('/\bcar\b/', $text) && !preg_match('/\b(car taxi|private car|cab)\b/', $text))) {
                         $targetCategory = 'mechanic';
                     } elseif (strpos($text, 'paint') !== false || strpos($text, 'color') !== false || strpos($text, 'wall') !== false) {
                         $targetCategory = 'painter';
@@ -56,8 +87,8 @@ class RequestController {
                         $targetCategory = 'welder';
                     } elseif (strpos($text, 'clean') !== false || strpos($text, 'wash') !== false || strpos($text, 'laundry') !== false || strpos($text, 'housekeep') !== false) {
                         $targetCategory = 'cleaner';
-                    } elseif (strpos($text, 'move') !== false || strpos($text, 'transport') !== false || strpos($text, 'pack') !== false || strpos($text, 'shift') !== false || strpos($text, 'logistic') !== false || strpos($text, 'truck') !== false) {
-                        $targetCategory = 'moving';
+                    } elseif (strpos($text, 'truck') !== false || strpos($text, 'transport') !== false) {
+                        $targetCategory = 'goods_transport';
                     } elseif (strpos($text, 'guard') !== false || strpos($text, 'security') !== false || strpos($text, 'protect') !== false || strpos($text, 'cctv') !== false || strpos($text, 'camera') !== false) {
                         $targetCategory = 'security';
                     } elseif (strpos($text, 'it ') !== false || strpos($text, 'network') !== false || strpos($text, 'software') !== false || strpos($text, 'wifi') !== false || strpos($text, 'router') !== false) {
@@ -69,19 +100,22 @@ class RequestController {
                     }
                 }
 
+                // Transport categories that map to service_provider account type
+                $transportCategories = ['moto_taxi', 'cab_taxi', 'courier_delivery', 'goods_transport', 'moving'];
+
                 // Query matching providers
-                $stmt = $pdo->prepare("SELECT u.id, u.full_name, u.province, u.district, u.sector, u.cell, u.account_type, u.service_category,
+                $stmt = $pdo->prepare("SELECT u.id, u.full_name, u.province, u.district, u.sector, u.cell, u.village, u.account_type, u.service_category,
                        COALESCE(up.plan_id, 1) AS plan_id,
                        COALESCE(p.name, 'Free') AS plan_name,
                        COALESCE(p.ranking_priority, 1) AS priority_score,
-                       COALESCE((SELECT AVG(rating) FROM listings WHERE user_id = u.id), 4.5) AS rating,
+                        COALESCE((SELECT AVG(rating) FROM listings WHERE user_id = u.id), NULL) AS rating,
                        GROUP_CONCAT(sa.area SEPARATOR ';') AS service_areas
                 FROM users u
                 LEFT JOIN user_plans up ON up.user_id = u.id AND up.status = 'active'
                 LEFT JOIN plans p ON p.id = up.plan_id
                 LEFT JOIN service_areas sa ON sa.user_id = u.id
                 WHERE u.role = 'provider' AND u.status = 'active'
-                  AND u.account_type = :target_type
+                  AND (u.account_type = :target_type OR (:target_type = 'service_provider' AND u.account_type IN ('service_provider', 'service', 'provider')))
                   AND (:target_category = 'all' OR u.service_category = :target_category OR u.account_type = 'agent')
                 GROUP BY u.id");
 
@@ -106,21 +140,21 @@ class RequestController {
 
                     $matchLevel = null;
 
-                    // Priority 0: Exact Cell or Village match or service area match
+                    // Priority 0: Exact Cell or Village match, or service_area contains cell/village
                     if (
                         ($reqCell !== '' && $pCell === $reqCell) ||
                         ($village !== '' && ($provider['village'] ?? '') === $village) ||
-                        in_array($reqCell, $saList) ||
-                        in_array($village, $saList)
+                        ($reqCell !== '' && in_array($reqCell, $saList)) ||
+                        ($village !== '' && in_array(strtolower(trim($village)), $saList))
                     ) {
                         $matchLevel = 0;
                     }
-                    // Priority 1: Same Sector
-                    elseif ($reqSector !== '' && $pSector === $reqSector) {
+                    // Priority 1: Same Sector, or service_area contains the requested sector
+                    elseif ($reqSector !== '' && ($pSector === $reqSector || in_array($reqSector, $saList))) {
                         $matchLevel = 1;
                     }
-                    // Priority 2: Same District
-                    elseif ($reqDistrict !== '' && $pDistrict === $reqDistrict) {
+                    // Priority 2: Same District, or service_area contains the requested district
+                    elseif ($reqDistrict !== '' && ($pDistrict === $reqDistrict || in_array($reqDistrict, $saList))) {
                         $matchLevel = 2;
                     }
                     // Priority 3: Same Province
@@ -190,11 +224,15 @@ class RequestController {
                     if ($status === 'delivered') {
                         $clientName = sanitize($_POST['name'] ?? 'A client');
                         $notifMsg = "New request from {$clientName} in " . trim(($district ?: $province) . ' / ' . ($sector ?: '')) . ": " . sanitize($reqType) . " - " . sanitize(mb_substr($reqDesc, 0, 80));
-                        NotificationModel::create($pdo, $providerId, $notifMsg, $requestId);
+                        NotificationModel::createUnique($pdo, $providerId, $notifMsg, $requestId);
                         $matched++;
                     }
                 }
             }
+
+            $clientName = sanitize($_POST['name'] ?? 'A client');
+            $locLabel = trim(($district ?: $province) . ' / ' . ($sector ?: ''));
+            NotificationModel::notifyAdmins($pdo, "New client request submitted in {$locLabel}: " . sanitize($reqType) . " by {$clientName}", $requestId, '?route=admin-dashboard#ops-requests');
 
             flash('success', $matched > 0 ? 'Request submitted. Matches were notified.' : 'Request submitted. Providers will be matched shortly.');
             header('Location: ?route=home');

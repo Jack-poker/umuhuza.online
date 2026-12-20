@@ -78,7 +78,6 @@ body.admin-exec-page header.marketplace-header,
 body.admin-exec-page .bottom-nav,
 body.admin-exec-page .footer,
 body.admin-exec-page footer.footer,
-body.admin-exec-page .position-fixed.bottom-0,
 body.admin-exec-page nav.bottom-nav {
   display: none !important;
   visibility: hidden !important;
@@ -214,6 +213,7 @@ body.admin-exec-page .fixed-top:not(.ad-topnav) {
   background: var(--ad-surface-2); border: 1px solid var(--ad-border);
   border-radius: 999px; padding: 4px 12px 4px 4px; cursor: pointer;
   transition: background var(--transition);
+  max-width: 190px; min-width: 0; overflow: hidden;
 }
 .ad-user-chip:hover { background: var(--ad-primary-bg); }
 .ad-user-avatar {
@@ -222,7 +222,10 @@ body.admin-exec-page .fixed-top:not(.ad-topnav) {
   color: #fff; font-weight: 800; font-size: 0.72rem;
   display: grid; place-items: center; flex-shrink: 0;
 }
-.ad-user-chip span { color: var(--ad-text); font-size: 0.82rem; font-weight: 600; }
+.ad-user-chip span { 
+  color: var(--ad-text); font-size: 0.82rem; font-weight: 600; 
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+}
 
 /* ============================================================
    LAYOUT — SIDEBAR + CONTENT
@@ -258,7 +261,7 @@ body.admin-exec-page .fixed-top:not(.ad-topnav) {
   border-bottom: 1px solid var(--ad-border);
 }
 .ad-sidebar-profile {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: 10px; min-width: 0; width: 100%; overflow: hidden;
 }
 .ad-profile-avatar {
   width: 44px; height: 44px; border-radius: var(--radius);
@@ -267,8 +270,15 @@ body.admin-exec-page .fixed-top:not(.ad-topnav) {
   display: grid; place-items: center; flex-shrink: 0;
   box-shadow: 0 4px 12px rgba(249,115,22,0.25);
 }
-.ad-profile-info strong { display: block; font-size: 0.88rem; font-weight: 700; color: var(--ad-text); }
-.ad-profile-info small { color: var(--ad-muted); font-size: 0.72rem; }
+.ad-profile-info { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.ad-profile-info strong { 
+  display: block; font-size: 0.88rem; font-weight: 700; color: var(--ad-text); 
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.ad-profile-info small { 
+  color: var(--ad-muted); font-size: 0.72rem; display: block;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
 .ad-profile-badge {
   display: inline-flex; align-items: center; gap: 4px;
   background: var(--ad-primary-bg); color: var(--ad-primary);
@@ -804,5 +814,130 @@ body.admin-exec-page .fixed-top:not(.ad-topnav) {
 }
 .ad-btn .ad-svg-icon {
   margin-right: 2px;
+}
+
+/* Keep dashboard layouts inside the viewport and let only data tables scroll. */
+.ad-layout,
+.ad-main,
+.ad-content,
+.ad-view,
+.ad-panel,
+.ad-exec-hero,
+.ad-kpi-card,
+.ad-grid-2 > *,
+.ad-grid-3 > *,
+.ad-grid-2-1 > *,
+.ad-grid-1-2 > * {
+  min-width: 0;
+}
+
+.ad-layout {
+  width: 100%;
+  max-width: 100%;
+}
+
+.ad-topnav {
+  background: var(--ad-surface);
+  color: var(--ad-text);
+}
+
+.ad-topnav-icon-btn,
+.ad-user-chip {
+  flex-shrink: 0;
+}
+
+/* Dashboard theme is shared by administrator, agent, and provider workspaces. */
+html[data-theme="dark"] body.admin-exec-page {
+  --ad-bg: #0b1220;
+  --ad-surface: #121e30;
+  --ad-surface-2: #172338;
+  --ad-border: rgba(148, 163, 184, 0.18);
+  --ad-border-2: rgba(148, 163, 184, 0.28);
+  --ad-text: #e2e8f0;
+  --ad-muted: #a0aec0;
+  --ad-muted-lt: #8494aa;
+  --ad-primary-bg: rgba(249, 115, 22, 0.14);
+  --ad-success-bg: rgba(22, 163, 74, 0.16);
+  --ad-warning-bg: rgba(217, 119, 6, 0.16);
+  --ad-danger-bg: rgba(220, 38, 38, 0.16);
+  --ad-info-bg: rgba(2, 132, 199, 0.16);
+  --ad-purple-bg: rgba(124, 58, 237, 0.16);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.22);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.28);
+  --shadow-xl: 0 24px 60px rgba(0, 0, 0, 0.34);
+  background: var(--ad-bg) !important;
+  color: var(--ad-text);
+}
+
+html[data-theme="dark"] body.admin-exec-page .ad-topnav,
+html[data-theme="dark"] body.admin-exec-page .ad-sidebar {
+  background: var(--ad-surface);
+  color: var(--ad-text);
+  border-color: var(--ad-border);
+}
+
+html[data-theme="dark"] body.admin-exec-page .ad-search-wrap input:focus,
+html[data-theme="dark"] body.admin-exec-page .ad-notif-item:hover,
+html[data-theme="dark"] body.admin-exec-page .ad-form-control:focus {
+  background: var(--ad-surface-2);
+  color: var(--ad-text);
+}
+
+html[data-theme="dark"] body.admin-exec-page .ad-tab:hover {
+  background: rgba(226, 232, 240, 0.08);
+}
+
+html[data-theme="dark"] body.admin-exec-page .ad-badge-muted {
+  background: rgba(148, 163, 184, 0.14);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+@media (max-width: 575px) {
+  .ad-topnav {
+    padding-right: 10px;
+    padding-left: 10px;
+    gap: 8px;
+  }
+
+  .ad-topnav-left,
+  .ad-topnav-right {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .ad-topnav-right .ad-user-chip {
+    max-width: 36px;
+    padding: 4px;
+  }
+
+  .ad-topnav-right .ad-user-chip > span {
+    display: none;
+  }
+
+  .ad-topnav-right .ad-topnav-icon-btn,
+  .ad-topnav-right .theme-toggle {
+    width: 34px;
+    height: 34px;
+  }
+
+  .ad-content {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .ad-topnav-left .ad-brand-text span {
+    display: none;
+  }
+
+  .ad-topnav-right #adClock {
+    display: none;
+  }
+
+  .ad-kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 

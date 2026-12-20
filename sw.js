@@ -4,8 +4,8 @@ self.addEventListener('push', function(event) {
             const data = event.data.json();
             const options = {
                 body: data.body || 'You have a new notification',
-                icon: '/assets/images/logo.png', // Assuming there's a logo
-                badge: '/assets/images/badge.png',
+                icon: '/public/assets/logo.png',
+                badge: '/public/assets/logo_icon.png',
                 data: {
                     url: data.url || '/'
                 }

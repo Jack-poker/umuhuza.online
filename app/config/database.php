@@ -1,4 +1,5 @@
 <?php
+set_time_limit(0);
 
 /**
  * Database configuration — production
@@ -100,7 +101,7 @@ if ($pdo && !file_exists($migrationMarker)) {
             'plans', 'users', 'user_plans', 'categories', 'provinces',
             'districts', 'sectors', 'cells', 'service_areas', 'listings',
             'listing_images', 'requests', 'request_matches', 'listing_views',
-            'listing_contacts', 'payments', 'notifications', 'verification_requests',
+            'listing_likes', 'listing_contacts', 'payments', 'notifications', 'verification_requests',
             'admin_logs'
         ];
 
@@ -209,16 +210,7 @@ if ($pdo && !file_exists($migrationMarker)) {
                 @file_put_contents($soundPath, $header . $data);
             }
         }
-
-        // --- Cleanup test accounts + set plan prices ---
-        try {
-            $pdo->exec("DELETE FROM users WHERE LOWER(full_name) LIKE '%test%' OR LOWER(full_name) LIKE '%qa%' OR LOWER(username) LIKE '%test%' OR LOWER(full_name) LIKE '%crud%' OR LOWER(username) LIKE '%crud%'");
-            $pdo->exec("UPDATE plans SET price = 3000 WHERE id = 2 OR LOWER(name) LIKE '%premium%'");
-            $pdo->exec("UPDATE plans SET price = 5000 WHERE id = 3 OR LOWER(name) LIKE '%super%'");
-        } catch (PDOException $e) {
-            // ignore
-        }
-
+        // Touch marker file to cache migration completion
         @touch($migrationMarker);
     } catch (PDOException $migrationError) {
         error_log("Failed to auto-migrate database: " . $migrationError->getMessage());
