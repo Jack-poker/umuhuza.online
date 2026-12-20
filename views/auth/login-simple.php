@@ -4,8 +4,8 @@
   <div class="login-card">
     <!-- Header -->
     <div class="login-header">
-      <h1 class="login-title">Welcome back</h1>
-      <p class="login-subtitle">Sign in to UMUHUZA.ONLINE</p>
+      <h1 class="login-title" data-i18n="auth_login_title">Welcome back</h1>
+      <p class="login-subtitle" data-i18n="auth_login_subtitle">Sign in to UMUHUZA.ONLINE</p>
     </div>
 
     <?php if (isLoggedIn()): ?>
@@ -25,19 +25,20 @@
 
       <!-- Identifier (Phone or Email) -->
       <div class="form-group">
-        <label class="form-label">Phone Number or Email</label>
+        <label class="form-label" data-i18n="auth_login_identifier">Phone Number or Email</label>
         <input 
           class="form-control form-control-lg" 
           type="text" 
           name="identifier" 
           placeholder="077... or you@example.com" 
+          data-i18n-placeholder="auth_login_identifier_placeholder"
           autocomplete="email"
           required />
       </div>
 
       <!-- Password -->
       <div class="form-group">
-        <label class="form-label">Password</label>
+        <label class="form-label" data-i18n="auth_login_password">Password</label>
         <div class="input-group input-group-lg">
           <input 
             class="form-control" 
@@ -45,13 +46,15 @@
             id="loginPassword" 
             name="password" 
             placeholder="Enter your password" 
+            data-i18n-placeholder="auth_login_password_placeholder"
             autocomplete="current-password"
             required />
           <button 
             class="btn btn-outline-secondary" 
             type="button" 
             data-password-toggle="true" 
-            data-password-target="loginPassword">
+            data-password-target="loginPassword"
+            data-i18n="password_show">
             Show
           </button>
         </div>
@@ -61,25 +64,25 @@
       <div class="login-extras">
         <label class="remember-me">
           <input type="checkbox" name="remember_me" />
-          <span>Remember me</span>
+          <span data-i18n="auth_login_remember">Remember me</span>
         </label>
-        <a href="?route=forgot-password" class="forgot-password">Forgot password?</a>
+        <a href="?route=forgot-password" class="forgot-password" data-i18n="auth_login_forgot">Forgot password?</a>
       </div>
 
       <!-- Login Button -->
-      <button type="submit" class="btn btn-primary btn-lg btn-block mt-4">Login</button>
+      <button type="submit" class="btn btn-primary btn-lg btn-block mt-4" data-i18n="auth_login_submit">Login</button>
     </form>
 
     <!-- Footer -->
     <div class="login-footer">
-      <p>Don't have an account? <a href="?route=register" class="fw-bold">Create one</a></p>
+      <p><span data-i18n="auth_login_no_account">Don’t have an account?</span> <a href="?route=register" class="fw-bold" data-i18n="auth_login_create_account">Create one</a></p>
     </div>
 
     <!-- Trust Badges -->
     <div class="login-badges">
-      <span class="badge-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="margin-right:4px; vertical-align:middle;"><polyline points="20 6 9 17 4 12"/></svg>Verified agents</span>
-      <span class="badge-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="margin-right:4px; vertical-align:middle;"><polyline points="20 6 9 17 4 12"/></svg>Secure payments</span>
-      <span class="badge-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="margin-right:4px; vertical-align:middle;"><polyline points="20 6 9 17 4 12"/></svg>Fast matching</span>
+      <span class="badge-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="margin-right:4px; vertical-align:middle;"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="auth_login_verified_agents">Verified agents</span></span>
+      <span class="badge-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="margin-right:4px; vertical-align:middle;"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="auth_login_secure_payments">Secure payments</span></span>
+      <span class="badge-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="margin-right:4px; vertical-align:middle;"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="auth_login_fast_matching">Fast matching</span></span>
     </div>
   </div>
 </section>

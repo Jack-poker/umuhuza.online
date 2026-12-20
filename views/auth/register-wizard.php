@@ -58,7 +58,7 @@
             <label class="form-label">Password</label>
             <div class="input-group input-group-lg">
               <input class="form-control" type="password" id="password" name="password" placeholder="Create password (8+ characters)" required />
-              <button class="btn btn-outline-secondary" type="button" data-password-toggle="true" data-password-target="password">Show</button>
+              <button class="btn btn-outline-secondary" type="button" data-password-toggle="true" data-password-target="password" data-i18n="password_show">Show</button>
             </div>
           </div>
 
@@ -66,7 +66,7 @@
             <label class="form-label">Confirm Password</label>
             <div class="input-group input-group-lg">
               <input class="form-control" type="password" id="confirmPassword" name="confirm_password" placeholder="Confirm password" required />
-              <button class="btn btn-outline-secondary" type="button" data-password-toggle="true" data-password-target="confirmPassword">Show</button>
+              <button class="btn btn-outline-secondary" type="button" data-password-toggle="true" data-password-target="confirmPassword" data-i18n="password_show">Show</button>
             </div>
           </div>
 

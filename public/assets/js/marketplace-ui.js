@@ -21,19 +21,23 @@ function initMarketplaceTabs() {
   if (container.querySelector('.marketplace-tab')) return;
 
   const tabs = [
-    { id: 'all', label: 'All', icon: '<svg class="tab-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px; vertical-align:middle;"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>' },
-    { id: 'agents', label: 'Agents', icon: '<svg class="tab-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px; vertical-align:middle;"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>' },
-    { id: 'services', label: 'Service Providers', icon: '<svg class="tab-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px; vertical-align:middle;"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>' }
+    { id: 'all', label: 'All', key: 'listing_filter_all', icon: '<svg class="tab-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px; vertical-align:middle;"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>' },
+    { id: 'agents', label: 'Agents', key: 'listing_filter_agents', icon: '<svg class="tab-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px; vertical-align:middle;"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>' },
+    { id: 'services', label: 'Service Providers', key: 'listing_filter_services', icon: '<svg class="tab-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px; vertical-align:middle;"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>' }
   ];
 
   tabs.forEach((tab, index) => {
     const tabEl = document.createElement('button');
     tabEl.className = `marketplace-tab ${index === 0 ? 'active' : ''}`;
     tabEl.dataset.filter = tab.id;
-    tabEl.innerHTML = `${tab.icon} ${tab.label}`;
+    tabEl.innerHTML = `${tab.icon} <span data-i18n="${tab.key}">${tab.label}</span>`;
     tabEl.addEventListener('click', (e) => filterListings(e, tab.id));
     container.appendChild(tabEl);
   });
+
+  if (typeof window.applyMarketplaceTranslations === 'function') {
+    window.applyMarketplaceTranslations(document.documentElement.lang || 'en');
+  }
 }
 
 /**
@@ -217,14 +221,17 @@ function showLocationCard(province, district) {
       <circle cx="12" cy="10" r="3"/>
     </svg>
     <span class="location-awareness-text">
-      You are browsing listings near: <span class="location-name">${province} • ${district}</span>
+      <span data-i18n="location_browsing_near">You are browsing listings near:</span> <span class="location-name">${province} • ${district}</span>
       <br>
-      <small style="opacity: 0.8;">Showing nearest results first</small>
+      <small style="opacity: 0.8;" data-i18n="location_nearest_first">Showing nearest results first</small>
     </span>
   `;
 
   locationHint.style.display = 'none';
   locationHint.parentNode.insertBefore(card, locationHint);
+  if (typeof window.applyMarketplaceTranslations === 'function') {
+    window.applyMarketplaceTranslations(document.documentElement.lang);
+  }
   updateNearbyDistances();
 }
 
@@ -243,12 +250,15 @@ function showLocationDisabledMessage() {
       <circle cx="12" cy="12" r="1"/>
     </svg>
     <span class="location-awareness-text">
-      Enable location for better recommendations • <a href="#" onclick="requestLocationPermission(event)" style="color: #1E40AF; text-decoration: underline; font-weight: 700;">Enable now</a>
+      <span data-i18n="location_enable_prompt">Enable location for better recommendations</span> • <a href="#" onclick="requestLocationPermission(event)" style="color: #1E40AF; text-decoration: underline; font-weight: 700;" data-i18n="enable_now">Enable now</a>
     </span>
   `;
 
   locationHint.style.display = 'none';
   locationHint.parentNode.insertBefore(card, locationHint);
+  if (typeof window.applyMarketplaceTranslations === 'function') {
+    window.applyMarketplaceTranslations(document.documentElement.lang);
+  }
   updateNearbyDistances();
 }
 
@@ -355,12 +365,16 @@ const districtCoords = {
 function updateNearbyDistances() {
   const userLocationStr = sessionStorage.getItem('userLocation');
   const targetCards = document.querySelectorAll('.nearby-grid .listing-card, .um-listing-grid .um-listing-card, .um-provider-card');
+  const translate = (key, fallback) => (
+    typeof window.marketplaceTranslate === 'function' ? window.marketplaceTranslate(key) : fallback
+  );
+  const distanceText = (key, fallback, distance) => translate(key, fallback).replace('{distance}', distance);
 
   if (!userLocationStr) {
     targetCards.forEach((card) => {
       let badge = card.querySelector('.badge-near-you');
       if (badge && (!badge.textContent.trim() || badge.textContent.includes('km'))) {
-        badge.textContent = 'Distance unavailable';
+        badge.textContent = translate('distance_unavailable', 'Distance unavailable');
       }
     });
     return;
@@ -371,7 +385,7 @@ function updateNearbyDistances() {
     if (!userLocation || !userLocation.lat || !userLocation.lng) {
       targetCards.forEach((card) => {
         let badge = card.querySelector('.badge-near-you');
-        if (badge) badge.textContent = 'Distance unavailable';
+        if (badge) badge.textContent = translate('distance_unavailable', 'Distance unavailable');
       });
       return;
     }
@@ -431,20 +445,21 @@ function updateNearbyDistances() {
           const distance = calculateDistance(userLocation.lat, userLocation.lng, destCoords.lat, destCoords.lng);
           if (isExact) {
             if (distance < 1.0) {
-              badge.textContent = 'Nearby (< 1 km)';
+              badge.textContent = translate('distance_nearby_under_1km', 'Nearby (< 1 km)');
             } else {
-              badge.textContent = '~' + (distance < 10 ? distance.toFixed(1) : Math.round(distance)) + ' km away';
+              const distanceValue = distance < 10 ? distance.toFixed(1) : Math.round(distance);
+              badge.textContent = distanceText('distance_km_away', 'About {distance} km away', distanceValue);
             }
           } else {
             // District centroid estimate
             if (distance < 2) {
-              badge.textContent = 'Nearby (same area)';
+              badge.textContent = translate('distance_nearby_same_area', 'Nearby (same area)');
             } else {
-              badge.textContent = '~' + Math.round(distance) + ' km (est.)';
+              badge.textContent = distanceText('distance_km_estimated', 'About {distance} km (estimated)', Math.round(distance));
             }
           }
         } else {
-          badge.textContent = 'Distance unavailable';
+          badge.textContent = translate('distance_unavailable', 'Distance unavailable');
         }
       }
     });
@@ -1162,7 +1177,10 @@ function initMarketplaceLiveUpdates() {
 
     const url = "?route=api-marketplace-live" + (currentSig ? "&sig=" + encodeURIComponent(currentSig) : "");
     fetch(url)
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) throw new Error(`Marketplace live update returned ${r.status}`);
+        return r.json();
+      })
       .then(data => {
         isFetching = false;
         if (!data) return;
@@ -1177,8 +1195,9 @@ function initMarketplaceLiveUpdates() {
           }
         }
       })
-      .catch(() => {
+      .catch(error => {
         isFetching = false;
+        console.error("Marketplace live update failed:", error);
       });
   }
 

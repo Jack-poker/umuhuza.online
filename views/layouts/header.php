@@ -8,7 +8,7 @@ $pageUrl = $pageUrl ?? ('http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $_S
 ?>
 <!DOCTYPE html>
 
-<html lang="en">
+<html lang="<?= e(currentLang()) ?>">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -36,7 +36,23 @@ $pageUrl = $pageUrl ?? ('http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $_S
   <link rel="stylesheet" href="public/assets/css/onboarding-premium.css?v=<?= filemtime(__DIR__ . '/../../public/assets/css/onboarding-premium.css') ?>" />
   <link rel="stylesheet" href="public/assets/css/wizard-ui.css?v=<?= filemtime(__DIR__ . '/../../public/assets/css/wizard-ui.css') ?>" />
   <link rel="stylesheet" href="public/assets/css/marketplace-ui.css?v=<?= filemtime(__DIR__ . '/../../public/assets/css/marketplace-ui.css') ?>" />
+  <link rel="stylesheet" href="public/assets/css/theme-mode.css?v=<?= filemtime(__DIR__ . '/../../public/assets/css/theme-mode.css') ?>" />
   <link rel="manifest" href="/public/manifest.json" />
+  <script>
+    (function () {
+      var theme = 'light';
+      try {
+        var savedTheme = localStorage.getItem('umuhuza-theme');
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          theme = savedTheme;
+        }
+      } catch (error) {
+        console.warn('Unable to read the saved theme preference.', error);
+      }
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.setAttribute('data-bs-theme', theme);
+    })();
+  </script>
   <!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-T6ZWR5QNQ9"></script><script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -66,13 +82,17 @@ $pageUrl = $pageUrl ?? ('http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $_S
           <li><button type="button" class="dropdown-item lang-switch-btn fw-medium py-2 d-flex align-items-center gap-2" data-lang="rw"><span class="badge bg-light text-dark border" style="font-size: 0.72rem; padding: 2px 6px;">RW</span> Kinyarwanda</button></li>
         </ul>
       </div>
+      <button class="theme-toggle btn btn-light btn-sm" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
+        <svg class="theme-toggle-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        <svg class="theme-toggle-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>
+      </button>
       <button class="navbar-toggler border-0 ms-1" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
     </div>
 
     <div class="collapse navbar-collapse" id="mainNav">
-      <?php if (($headerRoute ?? 'home') !== 'home'): ?>
+      <?php if (($headerRoute ?? 'home') !== 'home' && ($headerRoute ?? '') !== 'about'): ?>
       <!-- On Non-Homepage: Compact search input submitting directly to ?route=listings -->
       <div class="header-search-compact mx-auto d-none d-lg-flex align-items-center my-1">
         <form action="?route=listings" method="GET" class="d-flex align-items-center">
@@ -175,6 +195,8 @@ $successMsg = $isExecDashboard ? null : flash('success');
   const searchForm = document.getElementById('headerSearchForm');
   const provinceSelects = document.querySelectorAll('#searchProvince, #locationProvince');
   const districtSelects = document.querySelectorAll('#searchDistrict, #locationDistrict');
+
+  if (!toggle || !menu || !chevron || !keywordInput || !realKeywordInput || !realEstateFilters || !serviceFilters || !searchCategoryInput || !clearBtn || !searchForm) return;
 
   let open = false;
   let activeCategory = 'all';

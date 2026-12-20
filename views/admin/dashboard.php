@@ -5,20 +5,30 @@ $unreadNotifCount = count(array_filter($notifList, fn($n) => empty($n['is_read']
 $readNotifCount = count(array_filter($notifList, fn($n) => !empty($n['is_read'])));
 $totalNotifCount = count($notifList);
 $sys = $systemOverview ?? [];
-$healthScore = $sys['platformHealthScore'] ?? 92;
+$userAcquisitionPct = $sys['userAcquisitionPct'] ?? null;
+$providerRetentionPct = $sys['providerRetentionPct'] ?? null;
+$healthScore = array_key_exists('platformHealthScore', $sys) ? (int) $sys['platformHealthScore'] : null;
+$healthStatus = $healthScore === null ? 'Unavailable' : ($healthScore >= 90 ? 'Checks passing' : ($healthScore >= 70 ? 'Review checks' : 'Action needed'));
 $diskUsagePct = $sys['diskUsagePct'] ?? null;
 $availableStorage = $sys['availableStorage'] ?? null;
 $totalStorage = $sys['totalStorage'] ?? null;
-$dbSize = $sys['databaseSize'] ?? null;
-$userGrowth = $sys['growthUserGrowth'] ?? 0;
-$revenueGrowth = $sys['growthRevenueGrowth'] ?? 0;
-$listingGrowth = $sys['growthListingGrowth'] ?? 0;
-$completionRate = $sys['completionRate'] ?? 0;
-$apiTotal = $sys['apiTotalRequests'] ?? 0;
-$apiSuccess = $sys['apiSuccessful'] ?? 0;
-$apiFailed = $sys['apiFailed'] ?? 0;
-$storageBreakdown = $storageBreakdown ?? [];
+$userGrowth = $sys['growthUserGrowth'] ?? null;
+$revenueGrowth = $sys['growthRevenueGrowth'] ?? null;
+$listingGrowth = $sys['growthListingGrowth'] ?? null;
+$completionRate = $sys['completionRate'] ?? null;
+$apiTelemetryAvailable = !empty($sys['apiTelemetryAvailable']);
+$apiTotal = $sys['apiTotalRequests'] ?? null;
+$apiLast24Hours = $sys['apiLast24Hours'] ?? null;
+$databaseResponseMs = $sys['databaseResponseMs'] ?? null;
 $databaseStats = $databaseStats ?? [];
+$dashboardCharts = $dashboardCharts ?? [];
+$serverMetrics = $serverMetrics ?? [];
+$databaseSizeText = isset($databaseStats['total']['total_mb'])
+    ? number_format((float) $databaseStats['total']['total_mb'], 2) . ' MB (current schema)'
+    : 'Unavailable';
+$loadAverages = !empty($serverMetrics['load_average'])
+    ? array_map('trim', explode(',', $serverMetrics['load_average']))
+    : [];
 ?>
 <script>document.body.classList.add('admin-exec-page');</script>
 <link rel="stylesheet" href="public/assets/css/admin-dashboard.css?v=<?= urlencode(md5_file(__DIR__ . '/../../public/assets/css/admin-dashboard.css')) ?>" />
@@ -50,7 +60,12 @@ $databaseStats = $databaseStats ?? [];
   </div>
 
   <div class="ad-topnav-right">
-    <span id="adClock" style="color:rgba(255,255,255,0.55);font-size:0.78rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:0.04em;"></span>
+    <span id="adClock" style="color:var(--ad-muted);font-size:0.78rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:0.04em;"></span>
+
+    <button class="ad-topnav-icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
+      <svg class="theme-toggle-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+      <svg class="theme-toggle-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>
+    </button>
 
     <button class="ad-topnav-icon-btn" type="button" aria-label="Notifications" data-ad-view="notifications" onclick="document.querySelector('[data-ad-view=notifications]').click()">
       <svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
@@ -188,10 +203,10 @@ $databaseStats = $databaseStats ?? [];
 
         <!-- Hero Banner -->
         <div class="ad-exec-hero">
-          <div class="ad-hero-badge"><div class="dot"></div> Live Platform Status</div>
+          <div class="ad-hero-badge"><div class="dot"></div> Operational Snapshot</div>
           <div class="ad-hero-eyebrow">UMUHUZA.ONLINE · CEO DASHBOARD</div>
           <h2 class="ad-hero-title">Good evening, <?= e(explode(' ', $_SESSION['full_name'] ?? 'Administrator')[0]) ?> </h2>
-          <p class="ad-hero-sub">Here is your complete business snapshot. Revenue is on track and platform health is excellent.</p>
+          <p class="ad-hero-sub">Figures come from current database records and server checks available to this PHP host. Historical uptime and unconfigured monitoring are not estimated.</p>
 <div class="ad-hero-stats">
               <div class="ad-hero-stat">
                 <strong><?= formatPrice($analytics['revenue'] ?? 0) ?></strong>
@@ -299,25 +314,25 @@ $databaseStats = $databaseStats ?? [];
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
             <div class="ad-kpi-label">Total Users</div>
             <div class="ad-kpi-value" data-count="<?= (int)($analytics['totalUsers'] ?? count($users ?? [])) ?>"><?= (int)($analytics['totalUsers'] ?? count($users ?? [])) ?></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +<?= $userGrowth ?>% <span>vs last month</span></div>
+            <div class="ad-kpi-trend <?= $userGrowth === null ? 'neutral' : ($userGrowth >= 0 ? 'up' : 'down') ?>"><?= $userGrowth === null ? 'No prior-period baseline' : (($userGrowth > 0 ? '+' : '') . $userGrowth . '% vs previous 30 days') ?></div>
           </article>
           <article class="ad-kpi-card ad-kpi-gold">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"></circle><circle cx="16" cy="16" r="6"></circle><path d="M2 8a6 6 0 0 0 12 0"></path><path d="M10 16a6 6 0 0 0 12 0"></path></svg></div>
             <div class="ad-kpi-label">Total Revenue</div>
             <div class="ad-kpi-value"><?= formatPrice($analytics['revenue'] ?? 0) ?></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +<?= $revenueGrowth ?>% <span>vs last month</span></div>
+            <div class="ad-kpi-trend <?= $revenueGrowth === null ? 'neutral' : ($revenueGrowth >= 0 ? 'up' : 'down') ?>"><?= $revenueGrowth === null ? 'No prior-period baseline' : (($revenueGrowth > 0 ? '+' : '') . $revenueGrowth . '% vs previous 30 days') ?></div>
           </article>
           <article class="ad-kpi-card ad-kpi-green">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="9"></line><line x1="9" y1="13" x2="15" y2="13"></line></svg></div>
             <div class="ad-kpi-label">Active Listings</div>
-            <div class="ad-kpi-value" data-count="<?= count($listings ?? []) ?>"><?= count($listings ?? []) ?></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +<?= $listingGrowth ?>% <span>new this week</span></div>
+            <div class="ad-kpi-value" data-count="<?= (int)($analytics['publishedListings'] ?? 0) ?>"><?= (int)($analytics['publishedListings'] ?? 0) ?></div>
+            <div class="ad-kpi-trend <?= $listingGrowth === null ? 'neutral' : ($listingGrowth >= 0 ? 'up' : 'down') ?>"><?= $listingGrowth === null ? 'No prior-week baseline' : (($listingGrowth > 0 ? '+' : '') . $listingGrowth . '% vs previous 7 days') ?></div>
           </article>
           <article class="ad-kpi-card ad-kpi-purple">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg></div>
             <div class="ad-kpi-label">Service Requests</div>
             <div class="ad-kpi-value" data-count="<?= count($requests ?? []) ?>"><?= count($requests ?? []) ?></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +12% <span>this week</span></div>
+            <div class="ad-kpi-trend neutral">Recorded requests</div>
           </article>
         </div>
 
@@ -327,29 +342,25 @@ $databaseStats = $databaseStats ?? [];
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14M5 22h14M19 2l-7 7-7-7M5 22l7-7 7 7"></path></svg></div>
             <div class="ad-kpi-label">Pending Approvals</div>
             <div class="ad-kpi-value" data-count="<?= $criticalCount ?>"><?= $criticalCount ?></div>
-            <div class="ad-kpi-trend <?= $criticalCount > 5 ? 'down' : 'neutral' ?>"><?php if ($criticalCount > 5): ?>
-<svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-<?php else: ?>
-<svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
-<?php endif; ?> <?= $criticalCount > 5 ? 'Needs attention' : 'Within normal range' ?></div>
+            <div class="ad-kpi-trend neutral">Awaiting review</div>
           </article>
           <article class="ad-kpi-card ad-kpi-sky">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle><path d="M12 11v4"></path></svg></div>
-            <div class="ad-kpi-label">Verified Providers</div>
+            <div class="ad-kpi-label">Registered Providers</div>
             <div class="ad-kpi-value" data-count="<?= count(array_filter($users ?? [], fn($u) => ($u['role'] ?? '') === 'provider')) ?>"><?= count(array_filter($users ?? [], fn($u) => ($u['role'] ?? '') === 'provider')) ?></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +6% <span>active agents</span></div>
+            <div class="ad-kpi-trend neutral">Current provider accounts</div>
           </article>
           <article class="ad-kpi-card ad-kpi-green">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 13 12 18 20 10"></polyline><polyline points="2 13 7 18 13 12"></polyline></svg></div>
             <div class="ad-kpi-label">Completed Requests</div>
             <div class="ad-kpi-value" data-count="<?= count(array_filter($requests ?? [], fn($r) => ($r['status'] ?? '') === 'completed')) ?>"><?= count(array_filter($requests ?? [], fn($r) => ($r['status'] ?? '') === 'completed')) ?></div>
-            <div class="ad-kpi-trend neutral"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="9" x2="19" y2="9"></line><line x1="5" y1="15" x2="19" y2="15"></line></svg> <?= $completionRate ?>% <span>completion rate</span></div>
+            <div class="ad-kpi-trend neutral"><?= $completionRate === null ? 'Not enough request history' : number_format((float) $completionRate, 1) . '% completed in the last 30 days' ?></div>
           </article>
           <article class="ad-kpi-card ad-kpi-blue">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg></div>
-            <div class="ad-kpi-label">Platform Health Score</div>
-            <div class="ad-kpi-value"><?= $healthScore ?><small style="font-size:1rem;">/100</small></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> Excellent <span>all systems</span></div>
+            <div class="ad-kpi-label">Operational Check Score</div>
+            <div class="ad-kpi-value"><?= $healthScore === null ? '—' : $healthScore ?><small style="font-size:1rem;"><?= $healthScore === null ? '' : '/100' ?></small></div>
+            <div class="ad-kpi-trend neutral"><?= e($healthStatus) ?> <span>current checks only</span></div>
           </article>
         </div>
 
@@ -357,8 +368,8 @@ $databaseStats = $databaseStats ?? [];
         <div class="ad-grid-2-1" style="margin-bottom:18px;">
           <div class="ad-panel">
             <div class="ad-panel-header">
-              <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"></path></svg> Revenue Trend (Annual)</h3>
-              <span class="ad-badge ad-badge-success">+<?= $revenueGrowth ?>% YTD</span>
+              <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"></path></svg> Approved Revenue (<?= (int)($dashboardCharts['year'] ?? date('Y')) ?>)</h3>
+              <span class="ad-badge ad-badge-muted">Database records</span>
             </div>
             <div class="ad-panel-body">
               <div class="ad-chart-wrap ad-chart-lg"><canvas id="adRevenueChart"></canvas></div>
@@ -373,42 +384,42 @@ $databaseStats = $databaseStats ?? [];
                 <div class="ad-health-ring">
                   <svg width="100" height="100" viewBox="0 0 100 100">
                     <circle class="ad-health-ring-bg" cx="50" cy="50" r="42"/>
-                    <circle class="ad-health-ring-fill" cx="50" cy="50" r="42" data-score="<?= $healthScore ?>"/>
+                    <circle class="ad-health-ring-fill" cx="50" cy="50" r="42" data-score="<?= $healthScore === null ? '' : $healthScore ?>"/>
                   </svg>
                   <div class="ad-health-label">
-                    <span class="ad-health-score"><?= $healthScore ?></span>
-                    <span class="ad-health-unit">/ 100</span>
+                    <span class="ad-health-score"><?= $healthScore === null ? '—' : $healthScore ?></span>
+                    <span class="ad-health-unit"><?= $healthScore === null ? '' : '/ 100' ?></span>
                   </div>
                 </div>
                 <div class="ad-health-info" style="text-align:center;">
-                  <strong>Excellent</strong>
-                  <p>All core services operating within normal parameters</p>
+                  <strong><?= e($healthStatus) ?></strong>
+                  <p>Heuristic from the database, disk, log, and login checks available on this host. It is not an uptime or SLA measure.</p>
                 </div>
               </div>
               <div class="ad-growth-list">
                 <div class="ad-growth-item">
                   <div class="ad-growth-item-icon" style="background:rgba(30,64,175,0.08);color:var(--ad-blue);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path></svg></div>
                   <div class="ad-growth-item-info">
-                    <label>Database</label>
-                    <div class="ad-progress-bar"><div class="ad-progress-fill" data-width="95%" style="--bar-color:var(--ad-success)"></div></div>
+                    <label>Database size</label>
+                    <small><?= e($databaseSizeText) ?> across measured schemas</small>
                   </div>
-                  <span class="ad-text-success ad-fw-7" style="font-size:0.8rem;">95%</span>
+                  <span class="ad-text-success ad-fw-7" style="font-size:0.8rem;"><?= $databaseResponseMs === null ? 'Ping unavailable' : number_format((float) $databaseResponseMs, 1) . ' ms ping' ?></span>
                 </div>
                 <div class="ad-growth-item">
                   <div class="ad-growth-item-icon" style="background:rgba(217,119,6,0.08);color:var(--ad-warning);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2" ry="2"></rect><line x1="2" y1="12" x2="22" y2="12"></line><line x1="6" y1="17" x2="6.01" y2="17"></line></svg></div>
                   <div class="ad-growth-item-info">
                     <label>Storage</label>
-                    <div class="ad-progress-bar"><div class="ad-progress-fill" data-width="<?= $diskUsagePct ?? 0 ?>%" style="--bar-color:var(--ad-warning)"></div></div>
+                    <?php if ($diskUsagePct !== null): ?><div class="ad-progress-bar"><div class="ad-progress-fill" data-width="<?= e((string) $diskUsagePct) ?>%" style="--bar-color:var(--ad-warning)"></div></div><?php else: ?><small>Disk measurement unavailable</small><?php endif; ?>
                   </div>
-                  <span class="ad-text-warning ad-fw-7" style="font-size:0.8rem;"><?= $diskUsagePct ?? '—' ?>%</span>
+                  <span class="ad-text-warning ad-fw-7" style="font-size:0.8rem;"><?= $diskUsagePct === null ? 'Unavailable' : number_format((float) $diskUsagePct, 1) . '%' ?></span>
                 </div>
                 <div class="ad-growth-item">
                   <div class="ad-growth-item-icon" style="background:rgba(22,163,74,0.08);color:var(--ad-success);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.1a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg></div>
                   <div class="ad-growth-item-info">
-                    <label>Uptime</label>
-                    <div class="ad-progress-bar"><div class="ad-progress-fill" data-width="99.8%" style="--bar-color:var(--ad-success)"></div></div>
+                    <label>Host uptime</label>
+                    <small><?= e($serverMetrics['uptime'] ?? 'Unavailable') ?><?= empty($serverMetrics['uptime']) ? '' : ' since last boot' ?></small>
                   </div>
-                  <span class="ad-text-success ad-fw-7" style="font-size:0.8rem;">99.8%</span>
+                  <span class="ad-text-success ad-fw-7" style="font-size:0.8rem;">Not an SLA</span>
                 </div>
               </div>
             </div>
@@ -420,30 +431,30 @@ $databaseStats = $databaseStats ?? [];
           <div class="ad-panel">
             <div class="ad-panel-header">
               <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 22s8-12 8-15a4 4 0 0 0-8 0c0 3 8 15 8 15z"></path><path d="M22 2s-8 12-8 15a4 4 0 0 0 8 0c0-3-8-15-8-15z"></path></svg> Growth Indicators</h3>
-              <span class="ad-badge ad-badge-info">This Month</span>
+              <span class="ad-badge ad-badge-muted">Measured periods</span>
             </div>
             <div class="ad-panel-body">
               <div class="ad-sub-stat-row" style="grid-template-columns:repeat(2,1fr);">
-                <div class="ad-sub-stat"><label>User Growth</label><strong>+<?= $userGrowth ?>%</strong><small>vs last month</small></div>
-                <div class="ad-sub-stat"><label>Revenue Growth</label><strong>+<?= $revenueGrowth ?>%</strong><small>vs last month</small></div>
-                <div class="ad-sub-stat"><label>Listing Rate</label><strong>+<?= $listingGrowth ?>%</strong><small>new listings/week</small></div>
-                <div class="ad-sub-stat"><label>Completion Rate</label><strong><?= $completionRate ?>%</strong><small>request success</small></div>
+                <div class="ad-sub-stat"><label>User Growth</label><strong><?= $userGrowth === null ? '—' : (($userGrowth > 0 ? '+' : '') . $userGrowth . '%') ?></strong><small>vs previous 30 days<?= $userGrowth === null ? ' (no baseline)' : '' ?></small></div>
+                <div class="ad-sub-stat"><label>Revenue Growth</label><strong><?= $revenueGrowth === null ? '—' : (($revenueGrowth > 0 ? '+' : '') . $revenueGrowth . '%') ?></strong><small>vs previous 30 days<?= $revenueGrowth === null ? ' (no baseline)' : '' ?></small></div>
+                <div class="ad-sub-stat"><label>Listing Growth</label><strong><?= $listingGrowth === null ? '—' : (($listingGrowth > 0 ? '+' : '') . $listingGrowth . '%') ?></strong><small>vs previous 7 days<?= $listingGrowth === null ? ' (no baseline)' : '' ?></small></div>
+                <div class="ad-sub-stat"><label>Completion Rate</label><strong><?= $completionRate === null ? '—' : number_format((float) $completionRate, 1) . '%' ?></strong><small>requests created in last 30 days</small></div>
               </div>
               <div class="ad-growth-list" style="margin-top:8px;">
                 <div class="ad-growth-item">
                   <div class="ad-growth-item-icon" style="background:rgba(30,64,175,0.08);color:var(--ad-blue);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
-                  <div class="ad-growth-item-info"><label>User Acquisition</label><div class="ad-progress-bar"><div class="ad-progress-fill" data-width="<?= $userAcquisitionPct ?>%" style="--bar-color:var(--ad-blue)"></div></div></div>
-                  <span style="font-size:0.78rem;font-weight:700;color:var(--ad-blue);"><?= $userAcquisitionPct ?>%</span>
+                  <div class="ad-growth-item-info"><label>Active Accounts</label><?php if ($userAcquisitionPct !== null): ?><div class="ad-progress-bar"><div class="ad-progress-fill" data-width="<?= e((string) $userAcquisitionPct) ?>%" style="--bar-color:var(--ad-blue)"></div></div><?php else: ?><small>No user records</small><?php endif; ?></div>
+                  <span style="font-size:0.78rem;font-weight:700;color:var(--ad-blue);"><?= $userAcquisitionPct === null ? '—' : number_format((float) $userAcquisitionPct, 1) . '%' ?></span>
                 </div>
                 <div class="ad-growth-item">
                   <div class="ad-growth-item-icon" style="background:rgba(212,160,23,0.10);color:var(--ad-gold);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"></circle><circle cx="16" cy="16" r="6"></circle><path d="M2 8a6 6 0 0 0 12 0"></path><path d="M10 16a6 6 0 0 0 12 0"></path></svg></div>
-                  <div class="ad-growth-item-info"><label>Revenue Target</label><div class="ad-progress-bar"><div class="ad-progress-fill" data-width="<?= $revenueTargetPct ?>%" style="--bar-color:var(--ad-gold)"></div></div></div>
-                  <span style="font-size:0.78rem;font-weight:700;color:var(--ad-gold);"><?= $revenueTargetPct ?>%</span>
+                  <div class="ad-growth-item-info"><label>Revenue Target</label><small>No target configured</small></div>
+                  <span style="font-size:0.78rem;font-weight:700;color:var(--ad-gold);">—</span>
                 </div>
                 <div class="ad-growth-item">
                   <div class="ad-growth-item-icon" style="background:var(--ad-success-bg);color:var(--ad-success);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg></div>
-                  <div class="ad-growth-item-info"><label>Provider Retention</label><div class="ad-progress-bar"><div class="ad-progress-fill" data-width="<?= $providerRetentionPct ?>%" style="--bar-color:var(--ad-success)"></div></div></div>
-                  <span style="font-size:0.78rem;font-weight:700;color:var(--ad-success);"><?= $providerRetentionPct ?>%</span>
+                  <div class="ad-growth-item-info"><label>Active provider plan coverage</label><?php if ($providerRetentionPct !== null): ?><div class="ad-progress-bar"><div class="ad-progress-fill" data-width="<?= e((string) $providerRetentionPct) ?>%" style="--bar-color:var(--ad-success)"></div></div><?php else: ?><small>No active provider records</small><?php endif; ?></div>
+                  <span style="font-size:0.78rem;font-weight:700;color:var(--ad-success);"><?= $providerRetentionPct === null ? '—' : number_format((float) $providerRetentionPct, 1) . '%' ?></span>
                 </div>
               </div>
             </div>
@@ -452,36 +463,22 @@ $databaseStats = $databaseStats ?? [];
           <div class="ad-panel">
             <div class="ad-panel-header">
               <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polyline></svg> Recent Activity</h3>
-              <span class="ad-badge ad-badge-muted">Live Feed</span>
+              <span class="ad-badge ad-badge-muted">Admin audit log</span>
             </div>
             <div class="ad-panel-body">
-              <div class="ad-list">
-                <div class="ad-list-item">
-                  <div class="ad-list-icon" style="background:var(--ad-success-bg);color:var(--ad-success);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="17" y1="11" x2="23" y2="11"></line></svg></div>
-                  <div class="ad-list-body"><strong>New provider registered</strong><small>2 minutes ago</small></div>
-                  <span class="ad-badge ad-badge-success">New</span>
+              <?php if (empty($auditLogs)): ?>
+                <div class="ad-empty"><p>No admin actions have been recorded.</p></div>
+              <?php else: ?>
+                <div class="ad-list">
+                  <?php foreach (array_slice($auditLogs, 0, 5) as $log): ?>
+                    <div class="ad-list-item">
+                      <div class="ad-list-icon" style="background:var(--ad-info-bg);color:var(--ad-info);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 2"></path><circle cx="12" cy="12" r="10"></circle></svg></div>
+                      <div class="ad-list-body"><strong><?= e(trim(($log['action'] ?? 'Admin action') . ' ' . ($log['entity_type'] ?? ''))) ?></strong><small><?= e($log['full_name'] ?? $log['email'] ?? 'Administrator') ?> · <?= !empty($log['created_at']) ? e(date('d M Y H:i', strtotime($log['created_at']))) : 'Time unavailable' ?></small></div>
+                      <span class="ad-badge ad-badge-muted"><?= !empty($log['entity_id']) ? 'ID ' . (int) $log['entity_id'] : 'Logged' ?></span>
+                    </div>
+                  <?php endforeach; ?>
                 </div>
-                <div class="ad-list-item">
-                  <div class="ad-list-icon" style="background:var(--ad-warning-bg);color:var(--ad-warning);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg></div>
-                  <div class="ad-list-body"><strong>Payment submitted for approval</strong><small>14 minutes ago</small></div>
-                  <span class="ad-badge ad-badge-warning">Pending</span>
-                </div>
-                <div class="ad-list-item">
-                  <div class="ad-list-icon" style="background:var(--ad-info-bg);color:var(--ad-info);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></div>
-                  <div class="ad-list-body"><strong>Property listing published</strong><small>32 minutes ago</small></div>
-                  <span class="ad-badge ad-badge-info">Listed</span>
-                </div>
-                <div class="ad-list-item">
-                  <div class="ad-list-icon" style="background:var(--ad-success-bg);color:var(--ad-success);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></div>
-                  <div class="ad-list-body"><strong>Service request completed</strong><small>1 hour ago</small></div>
-                  <span class="ad-badge ad-badge-success">Done</span>
-                </div>
-                <div class="ad-list-item">
-                  <div class="ad-list-icon" style="background:var(--ad-danger-bg);color:var(--ad-danger);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></div>
-                  <div class="ad-list-body"><strong>Fraud report submitted</strong><small>2 hours ago</small></div>
-                  <span class="ad-badge ad-badge-danger">Alert</span>
-                </div>
-              </div>
+              <?php endif; ?>
             </div>
           </div>
         </div>
@@ -840,7 +837,7 @@ $databaseStats = $databaseStats ?? [];
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></div>
             <div class="ad-kpi-label">Total Revenue</div>
             <div class="ad-kpi-value"><?= formatPrice($analytics['revenue'] ?? 0) ?></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> +<?= $revenueGrowth ?>% <span>this month</span></div>
+            <div class="ad-kpi-trend <?= $revenueGrowth === null ? 'neutral' : ($revenueGrowth >= 0 ? 'up' : 'down') ?>"><?= $revenueGrowth === null ? 'No prior-period baseline' : (($revenueGrowth > 0 ? '+' : '') . $revenueGrowth . '% vs previous 30 days') ?></div>
           </article>
           <article class="ad-kpi-card ad-kpi-orange">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
@@ -959,7 +956,7 @@ $databaseStats = $databaseStats ?? [];
                 <hr class="ad-divider">
                 <div class="ad-sub-stat-row" style="grid-template-columns:1fr 1fr;">
                   <div class="ad-sub-stat"><label>Avg. Revenue/User</label><strong><?= formatPrice(($analytics['revenue'] ?? 0) / max(1, count($payments ?? []))) ?></strong></div>
-                  <div class="ad-sub-stat"><label>Conversion Rate</label><strong><?= number_format(((int)($analytics['premiumUsers'] ?? 0) + (int)($analytics['superUsers'] ?? 0)) / max(1, (int)($analytics['totalUsers'] ?? 1)) * 100, 1) ?>%</strong></div>
+                  <div class="ad-sub-stat"><label>Active Provider Plan Coverage</label><strong><?= $providerRetentionPct === null ? '—' : number_format((float) $providerRetentionPct, 1) . '%' ?></strong></div>
                 </div>
               </div>
             </div>
@@ -987,8 +984,8 @@ $databaseStats = $databaseStats ?? [];
                 </div>
                 <div class="ad-sub-stat">
                   <label>Fraud Reports</label>
-                  <strong>0</strong>
-                  <small>Open investigation cases</small>
+                  <strong>Not tracked</strong>
+                  <small>No fraud-report tracking source is configured.</small>
                 </div>
               </div>
               <div class="ad-grid-2" style="margin-top:14px;">
@@ -1022,18 +1019,18 @@ $databaseStats = $databaseStats ?? [];
                   <h4 style="font-size:0.88rem;font-weight:700;margin-bottom:12px;">Fraud Monitoring</h4>
                   <div class="ad-sys-item" style="margin-bottom:10px;">
                     <div class="ad-sys-item-icon" style="background:var(--ad-success-bg);color:var(--ad-success);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 11 11 13 15 9"></polyline></svg></div>
-                    <div class="ad-sys-item-body"><label>Fraud Detection</label><strong>No Alerts</strong><small>System scan clean</small></div>
-                    <span class="ad-badge ad-badge-success">Clear</span>
+                    <div class="ad-sys-item-body"><label>Fraud Detection</label><strong>Not configured</strong><small>No fraud-monitoring records are collected.</small></div>
+                    <span class="ad-badge ad-badge-muted">Unavailable</span>
                   </div>
                   <div class="ad-sys-item" style="margin-bottom:10px;">
                     <div class="ad-sys-item-icon" style="background:var(--ad-success-bg);color:var(--ad-success);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg></div>
-                    <div class="ad-sys-item-body"><label>Account Anomalies</label><strong>0 Suspicious</strong><small>Last 24 hours</small></div>
-                    <span class="ad-badge ad-badge-success">Clear</span>
+                    <div class="ad-sys-item-body"><label>Account Anomalies</label><strong>Not tracked</strong><small>No anomaly-detection source is configured.</small></div>
+                    <span class="ad-badge ad-badge-muted">Unavailable</span>
                   </div>
                   <div class="ad-sys-item">
                     <div class="ad-sys-item-icon" style="background:var(--ad-info-bg);color:var(--ad-info);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></div>
-                    <div class="ad-sys-item-body"><label>User Reports</label><strong>0 Open</strong><small>Under review</small></div>
-                    <span class="ad-badge ad-badge-info">Monitored</span>
+                    <div class="ad-sys-item-body"><label>User Reports</label><strong>Not tracked</strong><small>No user-report tracking source is configured.</small></div>
+                    <span class="ad-badge ad-badge-muted">Unavailable</span>
                   </div>
                 </div>
               </div>
@@ -1059,27 +1056,27 @@ $databaseStats = $databaseStats ?? [];
         <div class="ad-kpi-grid" style="margin-bottom: 20px;">
           <article class="ad-kpi-card ad-kpi-green">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg></div>
-            <div class="ad-kpi-label">Server Uptime</div>
-            <div class="ad-kpi-value"><?= $serverMetrics['uptime'] ?? 'Unavailable' ?></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> Last 30 days</div>
+            <div class="ad-kpi-label">Host Uptime</div>
+            <div class="ad-kpi-value"><?= e($serverMetrics['uptime'] ?? 'Unavailable') ?></div>
+            <div class="ad-kpi-trend neutral">Since last boot, when exposed by host</div>
           </article>
           <article class="ad-kpi-card ad-kpi-blue">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path></svg></div>
-            <div class="ad-kpi-label">DB Response Time</div>
-            <div class="ad-kpi-value">12<small style="font-size:1rem;">ms</small></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> Optimal</div>
+            <div class="ad-kpi-label">Database Ping</div>
+            <div class="ad-kpi-value"><?= $databaseResponseMs === null ? '—' : number_format((float) $databaseResponseMs, 1) ?><small style="font-size:1rem;"><?= $databaseResponseMs === null ? '' : ' ms' ?></small></div>
+            <div class="ad-kpi-trend neutral">Single SELECT 1 during this request</div>
           </article>
           <article class="ad-kpi-card ad-kpi-orange">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2" ry="2"></rect><line x1="2" y1="12" x2="22" y2="12"></line><line x1="6" y1="17" x2="6.01" y2="17"></line></svg></div>
             <div class="ad-kpi-label">Storage Used</div>
-            <div class="ad-kpi-value"><?= $systemOverview['diskUsagePct'] ?? '—' ?>%</div>
-            <div class="ad-kpi-trend neutral"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg> <?= $systemOverview['diskUsagePct'] ?? 0 ? 100 - $systemOverview['diskUsagePct'] : 0 ?>% free</div>
+            <div class="ad-kpi-value"><?= $diskUsagePct === null ? 'Unavailable' : number_format((float) $diskUsagePct, 1) . '%' ?></div>
+            <div class="ad-kpi-trend neutral"><?= $diskUsagePct === null ? 'Disk measurement unavailable' : number_format(max(0, 100 - (float) $diskUsagePct), 1) . '% free on measured volume' ?></div>
           </article>
           <article class="ad-kpi-card ad-kpi-purple">
             <div class="ad-kpi-icon"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 0-10 10c0 4.15 2.5 7.72 6.13 9.24"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg></div>
-            <div class="ad-kpi-label">API Response</div>
-            <div class="ad-kpi-value">98<small style="font-size:1rem;">ms</small></div>
-            <div class="ad-kpi-trend up"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg> Fast</div>
+            <div class="ad-kpi-label">API Requests (30d)</div>
+            <div class="ad-kpi-value"><?= $apiTelemetryAvailable ? (int) $apiTotal : '—' ?></div>
+            <div class="ad-kpi-trend neutral"><?= $apiTelemetryAvailable ? (int) $apiLast24Hours . ' logged in the last 24 hours' : 'Not instrumented' ?></div>
           </article>
         </div>
 
@@ -1089,7 +1086,7 @@ $databaseStats = $databaseStats ?? [];
             <div class="ad-panel">
               <div class="ad-panel-header">
                 <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg> System Monitoring</h3>
-                <span class="ad-badge ad-badge-success">All Systems Normal</span>
+                <span class="ad-badge ad-badge-muted">Current request measurements</span>
               </div>
               <div class="ad-panel-body">
                 <div class="ad-sys-grid">
@@ -1107,7 +1104,7 @@ $databaseStats = $databaseStats ?? [];
                     <div class="ad-sys-item-body">
                       <label>Database</label>
                       <strong><?= $pdo ? 'MySQL ' . e($pdo->getAttribute(PDO::ATTR_SERVER_VERSION)) : 'Unavailable' ?></strong>
-                      <small><?= $pdo ? 'Connected (utf8mb4)' : 'Connection failed' ?></small>
+                      <small><?= $pdo ? 'SELECT 1 succeeded during this request' : 'Connection failed' ?></small>
                     </div>
                     <div class="ad-sys-metric"><span class="ad-badge <?= $pdo ? 'ad-badge-success' : 'ad-badge-danger' ?>"><?= $pdo ? 'Healthy' : 'Down' ?></span></div>
                   </div>
@@ -1115,47 +1112,55 @@ $databaseStats = $databaseStats ?? [];
                     <div class="ad-sys-item-icon" style="background:var(--ad-warning-bg);color:var(--ad-warning);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2" ry="2"></rect><line x1="2" y1="12" x2="22" y2="12"></line><line x1="6" y1="17" x2="6.01" y2="17"></line></svg></div>
                     <div class="ad-sys-item-body">
                       <label>Disk Free Space</label>
-                      <strong><?= @disk_free_space(__DIR__) ? round(@disk_free_space(__DIR__) / (1024*1024*1024), 1) . ' GB Available' : 'Storage Available' ?></strong>
-                      <small>Uploads & Database storage</small>
+                      <strong><?= e($serverMetrics['disk_free'] ?? 'Unavailable') ?></strong>
+                      <small>Free space on measured volume</small>
                     </div>
-                    <div class="ad-sys-metric"><span class="ad-badge ad-badge-success">Ready</span></div>
+                    <div class="ad-sys-metric"><span class="ad-badge ad-badge-muted"><?= isset($serverMetrics['disk_free']) ? 'Measured' : 'Unavailable' ?></span></div>
                   </div>
                   <div class="ad-sys-item">
                     <div class="ad-sys-item-icon" style="background:var(--ad-success-bg);color:var(--ad-success);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6" y2="18"></line><line x1="10" y1="6" x2="10" y2="18"></line><line x1="14" y1="6" x2="14" y2="18"></line><line x1="18" y1="6" x2="18" y2="18"></line></svg></div>
                     <div class="ad-sys-item-body">
                       <label>Memory (RAM) Allocated</label>
-                      <strong><?= round(memory_get_usage(true) / (1024*1024), 1) ?> MB</strong>
+                      <strong><?= e($serverMetrics['ram_usage'] ?? 'Unavailable') ?></strong>
                       <small>Limit: <?= ini_get('memory_limit') ?></small>
                     </div>
-                    <div class="ad-sys-metric"><span class="ad-badge ad-badge-success">Optimal</span></div>
+                    <div class="ad-sys-metric"><span class="ad-badge ad-badge-muted">Current PHP request</span></div>
                   </div>
                   <div class="ad-sys-item">
                     <div class="ad-sys-item-icon" style="background:var(--ad-info-bg);color:var(--ad-info);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></div>
                     <div class="ad-sys-item-body">
                       <label>Background Jobs</label>
-                      <strong>3 queued / 0 failed</strong>
-                      <small>Last run: 2 min ago</small>
+                      <strong>Not configured</strong>
+                      <small>No queue worker telemetry is available to this dashboard.</small>
                     </div>
-                    <span class="ad-badge ad-badge-info">Running</span>
+                    <span class="ad-badge ad-badge-muted">Unavailable</span>
                   </div>
                   <div class="ad-sys-item">
                     <div class="ad-sys-item-icon" style="background:var(--ad-success-bg);color:var(--ad-success);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12V8h-2V6a4 4 0 0 0-8 0v2H6v4a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4z"></path><line x1="12" y1="16" x2="12" y2="22"></line></svg></div>
                     <div class="ad-sys-item-body">
                       <label>API Status</label>
-                      <strong>All endpoints active</strong>
-                      <small>Avg. 98ms response</small>
+                      <strong><?= $apiTelemetryAvailable ? (int) $apiTotal . ' logged requests (30d)' : 'Unavailable' ?></strong>
+                      <small><?= $apiTelemetryAvailable ? (int) $apiLast24Hours . ' logged in the last 24 hours' : 'API logging is not configured or could not be queried' ?></small>
                     </div>
-                    <span class="ad-badge ad-badge-success">Online</span>
+                    <span class="ad-badge ad-badge-muted"><?= $apiTelemetryAvailable ? 'Telemetry available' : 'Unavailable' ?></span>
                   </div>
                 </div>
               </div>
             </div>
             <div class="ad-panel">
               <div class="ad-panel-header">
-                <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"></path></svg> System Load (24h)</h3>
+                <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"></path></svg> Current Host Load Average</h3>
               </div>
               <div class="ad-panel-body">
-                <div class="ad-chart-wrap ad-chart-lg"><canvas id="adSysLoadChart"></canvas></div>
+                <?php if (count($loadAverages) >= 3): ?>
+                  <div class="ad-sub-stat-row">
+                    <?php foreach (['1 minute', '5 minutes', '15 minutes'] as $index => $period): ?>
+                      <div class="ad-sub-stat"><label><?= e($period) ?></label><strong><?= e($loadAverages[$index]) ?></strong><small>Host load average</small></div>
+                    <?php endforeach; ?>
+                  </div>
+                <?php else: ?>
+                  <div class="ad-empty"><p>Host load average is not exposed by this server.</p></div>
+                <?php endif; ?>
               </div>
             </div>
           </div>
@@ -1163,10 +1168,10 @@ $databaseStats = $databaseStats ?? [];
           <div class="ad-grid-2" style="margin-bottom:18px;">
             <div class="ad-panel">
               <div class="ad-panel-header">
-                <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12V8h-2V6a4 4 0 0 0-8 0v2H6v4a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4z"></path><line x1="12" y1="16" x2="12" y2="22"></line></svg> API Response Time</h3>
+                <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12V8h-2V6a4 4 0 0 0-8 0v2H6v4a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4z"></path><line x1="12" y1="16" x2="12" y2="22"></line></svg> API Request Outcomes (30d)</h3>
               </div>
               <div class="ad-panel-body">
-                <div class="ad-chart-wrap"><canvas id="adApiChart"></canvas></div>
+                <?php if ($apiTelemetryAvailable): ?><div class="ad-chart-wrap"><canvas id="adApiChart"></canvas></div><?php else: ?><div class="ad-empty"><p>API outcome telemetry is unavailable. Configure API logging to collect it.</p></div><?php endif; ?>
               </div>
             </div>
             <div class="ad-panel">
@@ -1177,18 +1182,18 @@ $databaseStats = $databaseStats ?? [];
                 <div class="ad-list">
                   <div class="ad-list-item">
                     <div class="ad-list-icon" style="background:var(--ad-success-bg);color:var(--ad-success);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></div>
-                    <div class="ad-list-body"><strong>Database Backup</strong><small>Last: Today at 03:00 AM</small></div>
-                    <button class="ad-btn ad-btn-primary ad-btn-xs" onclick="triggerSysAction('backup')">Run Backup</button>
+                    <div class="ad-list-body"><strong>Database Backup</strong><small>No backup job or backup history is configured.</small></div>
+                    <button class="ad-btn ad-btn-primary ad-btn-xs" type="button" disabled>Not configured</button>
                   </div>
                   <div class="ad-list-item">
                     <div class="ad-list-icon" style="background:var(--ad-info-bg);color:var(--ad-info);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg></div>
-                    <div class="ad-list-body"><strong>System Updates</strong><small>Status: Fully Updated</small></div>
-                    <button class="ad-btn ad-btn-outline ad-btn-xs" onclick="triggerSysAction('updates')">Check Updates</button>
+                    <div class="ad-list-body"><strong>System Updates</strong><small>No package update checker is configured.</small></div>
+                    <button class="ad-btn ad-btn-outline ad-btn-xs" type="button" disabled>Not configured</button>
                   </div>
                   <div class="ad-list-item">
                     <div class="ad-list-icon" style="background:rgba(220,38,38,0.1);color:var(--ad-danger);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></div>
-                    <div class="ad-list-body"><strong>Verify Integrity</strong><small>Security check</small></div>
-                    <button class="ad-btn ad-btn-ghost ad-btn-xs text-danger" style="border:1px solid rgba(220,38,38,0.2);" onclick="triggerSysAction('integrity')">Verify</button>
+                    <div class="ad-list-body"><strong>Verify Integrity</strong><small>No integrity scanner is configured.</small></div>
+                    <button class="ad-btn ad-btn-ghost ad-btn-xs text-danger" type="button" disabled>Not configured</button>
                   </div>
                 </div>
               </div>
@@ -1202,7 +1207,7 @@ $databaseStats = $databaseStats ?? [];
             <div class="ad-panel">
               <div class="ad-panel-header">
                 <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Security Overview</h3>
-                <span class="ad-badge ad-badge-success">No Active Threats</span>
+                <span class="ad-badge ad-badge-warning">Monitoring coverage limited</span>
               </div>
               <div class="ad-panel-body">
                 <div class="ad-list">
@@ -1218,35 +1223,35 @@ $databaseStats = $databaseStats ?? [];
                   </div>
                   <div class="ad-list-item">
                     <div class="ad-list-icon" style="background:var(--ad-success-bg);color:var(--ad-success);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></div>
-                    <div class="ad-list-body"><strong>Suspicious Activities</strong><small>Anomaly detection</small></div>
-                    <span class="ad-badge ad-badge-success">Clear</span>
+                    <div class="ad-list-body"><strong>Suspicious Activities</strong><small>Anomaly detection is not configured</small></div>
+                    <span class="ad-badge ad-badge-muted">Unknown</span>
                   </div>
                   <div class="ad-list-item">
                     <div class="ad-list-icon" style="background:var(--ad-info-bg);color:var(--ad-info);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></div>
-                    <div class="ad-list-body"><strong>Access Control</strong><small>Role-based permissions</small></div>
-                    <span class="ad-badge ad-badge-info">Enforced</span>
+                    <div class="ad-list-body"><strong>Access Control</strong><small>Application role checks</small></div>
+                    <span class="ad-badge ad-badge-muted">Configured</span>
                   </div>
                   <div class="ad-list-item">
                     <div class="ad-list-icon" style="background:var(--ad-success-bg);color:var(--ad-success);"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.778-7.778zM12 2l-4 4 1.5 1.5L11 6l2 2-1.5 1.5L14 11l2-2-1.5-1.5L17 7z"></path></svg></div>
-                    <div class="ad-list-body"><strong>SSL Certificate</strong><small>HTTPS enforced</small></div>
-                    <span class="ad-badge ad-badge-success">Valid</span>
+                    <div class="ad-list-body"><strong>TLS Certificate</strong><small>Managed and validated by the hosting server or proxy</small></div>
+                    <span class="ad-badge ad-badge-muted">Not checked here</span>
                   </div>
                 </div>
               </div>
             </div>
             <div class="ad-panel">
               <div class="ad-panel-header">
-                <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg> Active Sessions</h3>
+                <h3 class="ad-panel-title"><svg class="ad-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg> Current Admin Session</h3>
               </div>
               <div class="ad-panel-body">
                 <div class="ad-table-wrap">
                   <table class="ad-table">
-                    <thead><tr><th>User</th><th>IP Address</th><th>Location</th><th>Device</th></tr></thead>
+                    <thead><tr><th>User</th><th>Request IP</th><th>Profile Province</th><th>Device</th></tr></thead>
                     <tbody>
                       <tr>
                         <td><strong><?= e($_SESSION['full_name'] ?? 'Administrator') ?></strong> <span class="ad-badge ad-badge-success" style="font-size:0.65rem;">Active</span></td>
-                        <td><?= e($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1') ?></td>
-                        <td><?= e($_SESSION['province'] ?? 'Rwanda') ?></td>
+                        <td><?= e($_SERVER['REMOTE_ADDR'] ?? 'Unavailable') ?></td>
+                        <td><?= e($_SESSION['province'] ?? 'Not set') ?></td>
                         <td><?= e(substr($_SERVER['HTTP_USER_AGENT'] ?? 'Web Browser', 0, 30)) ?></td>
                       </tr>
                     </tbody>
@@ -1458,5 +1463,6 @@ $databaseStats = $databaseStats ?? [];
 
 </div><!-- /.ad-layout -->
 
+<script>window.adminDashboardCharts = <?= json_encode($dashboardCharts, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?: '{}' ?>;</script>
 <script src="public/assets/js/admin-dashboard.js?v=<?= urlencode(md5_file(__DIR__ . '/../../public/assets/js/admin-dashboard.js')) ?>"></script>
 <?php include __DIR__ . '/../layouts/footer.php'; ?>

@@ -21,7 +21,7 @@ class AdminController {
         $users = $pdo ? $pdo->query('SELECT * FROM users')->fetchAll() : [];
         $payments = Payment::all($pdo);
 
-        $activePlans = $pdo ? $pdo->query('SELECT up.user_id, up.plan_id, pl.name AS plan_name FROM user_plans up JOIN plans pl ON pl.id = up.plan_id')->fetchAll() : [];
+        $activePlans = $pdo ? $pdo->query("SELECT DISTINCT up.user_id, up.plan_id, up.status, pl.name AS plan_name FROM user_plans up JOIN plans pl ON pl.id = up.plan_id JOIN users u ON u.id = up.user_id WHERE up.status = 'active' AND (up.ends_at IS NULL OR up.ends_at > NOW()) AND pl.price > 0 AND u.role = 'provider' AND u.status = 'active'")->fetchAll() : [];
         $activeUsers = count(array_filter($users, fn($user) => ($user['status'] ?? '') === 'active'));
         $premiumUsers = count(array_filter($activePlans, fn($plan) => (int)($plan['plan_id'] ?? 0) === 2));
         $superUsers = count(array_filter($activePlans, fn($plan) => (int)($plan['plan_id'] ?? 0) === 3));
@@ -47,48 +47,108 @@ class AdminController {
 
         // Real system metrics
         $systemHealth = calculatePlatformHealth($pdo);
-        $storageBreakdown = getStorageBreakdown($pdo);
         $growthMetrics = getGrowthMetrics($pdo);
         $apiUsage = getApiUsageStats($pdo);
         $databaseStats = getDatabaseStats($pdo);
+        $serverMetrics = getServerMetrics();
+
+        $databaseResponseMs = null;
+        if ($pdo) {
+            $queryStartedAt = microtime(true);
+            $pdo->query('SELECT 1')->closeCursor();
+            $databaseResponseMs = round((microtime(true) - $queryStartedAt) * 1000, 1);
+        }
+
+        $chartYear = (int) date('Y');
+        $chartMonthCount = (int) date('n');
+        $monthLabels = [];
+        $monthlyRevenue = array_fill(0, 12, 0);
+        $monthlyPendingRevenue = array_fill(0, 12, 0);
+        $monthlyUsers = array_fill(0, 12, 0);
+        $monthlyProviders = array_fill(0, 12, 0);
+
+        for ($month = 1; $month <= $chartMonthCount; $month++) {
+            $monthLabels[] = date('M', mktime(0, 0, 0, $month, 1, $chartYear));
+        }
+
+        foreach ($payments as $payment) {
+            $createdAt = strtotime((string) ($payment['created_at'] ?? ''));
+            if ($createdAt === false || (int) date('Y', $createdAt) !== $chartYear) {
+                continue;
+            }
+
+            $monthIndex = (int) date('n', $createdAt) - 1;
+            if (($payment['status'] ?? '') === 'approved') {
+                $monthlyRevenue[$monthIndex] += (float) ($payment['amount'] ?? 0);
+            } elseif (($payment['status'] ?? '') === 'pending') {
+                $monthlyPendingRevenue[$monthIndex] += (float) ($payment['amount'] ?? 0);
+            }
+        }
+
+        foreach ($users as $user) {
+            $createdAt = strtotime((string) ($user['created_at'] ?? ''));
+            if ($createdAt === false || (int) date('Y', $createdAt) !== $chartYear) {
+                continue;
+            }
+
+            $monthIndex = (int) date('n', $createdAt) - 1;
+            if (($user['role'] ?? '') === 'provider') {
+                $monthlyProviders[$monthIndex]++;
+            } else {
+                $monthlyUsers[$monthIndex]++;
+            }
+        }
+
+        $requestStatuses = [];
+        foreach ($requests as $request) {
+            $status = trim((string) ($request['status'] ?? 'unknown'));
+            $status = $status !== '' ? ucfirst(str_replace('_', ' ', $status)) : 'Unknown';
+            $requestStatuses[$status] = ($requestStatuses[$status] ?? 0) + 1;
+        }
+
+        $dashboardCharts = [
+            'year' => $chartYear,
+            'months' => $monthLabels,
+            'monthlyRevenue' => array_slice($monthlyRevenue, 0, $chartMonthCount),
+            'monthlyPendingRevenue' => array_slice($monthlyPendingRevenue, 0, $chartMonthCount),
+            'monthlyUsers' => array_slice($monthlyUsers, 0, $chartMonthCount),
+            'monthlyProviders' => array_slice($monthlyProviders, 0, $chartMonthCount),
+            'requestStatusLabels' => array_keys($requestStatuses),
+            'requestStatusCounts' => array_values($requestStatuses),
+            'apiTelemetryAvailable' => isset($apiUsage['api']),
+            'apiSuccessful' => isset($apiUsage['api']) ? (int) ($apiUsage['api']['successful'] ?? 0) : null,
+            'apiFailed' => isset($apiUsage['api']) ? (int) ($apiUsage['api']['failed'] ?? 0) : null,
+        ];
 
         // Parse storage metrics
-        $diskUsage = null;
-        if (isset($storageBreakdown['disk_usage'])) {
-            $diskUsage = $storageBreakdown['disk_usage'];
-        }
-        $availableStorage = null;
-        if (isset($storageBreakdown['available_space'])) {
-            $availableStorage = $storageBreakdown['available_space'];
-        }
-        $totalStorage = null;
-        if (isset($storageBreakdown['disk_total'])) {
-            $totalStorage = $storageBreakdown['disk_total'];
-        }
+        $diskUsage = $serverMetrics['disk_usage'];
+        $availableStorage = $serverMetrics['disk_free'];
+        $totalStorage = $serverMetrics['disk_total'];
         $databaseSize = null;
         if (isset($databaseStats['total'])) {
             $databaseSize = $databaseStats['total'];
         }
         
         $totalUsers = count($users);
-        $totalProviders = count(array_filter($users, fn($user) => ($user['role'] ?? '') === 'provider'));
-        $approvedPaymentsTarget = $totalProviders * 50000;
+        $totalProviders = count(array_filter($users, fn($user) => ($user['role'] ?? '') === 'provider' && ($user['status'] ?? '') === 'active'));
         
-                $systemOverview = [
+        $systemOverview = [
             'platformHealthScore' => $systemHealth,
             'diskUsagePct' => $diskUsage,
             'availableStorage' => $availableStorage,
             'totalStorage' => $totalStorage,
             'databaseSize' => $databaseSize,
-            'growthUserGrowth' => $growthMetrics['user_growth'] ?? 0,
-            'growthRevenueGrowth' => $growthMetrics['revenue_growth'] ?? 0,
-            'growthListingGrowth' => $growthMetrics['listing_weekly_growth'] ?? 0,
-            'completionRate' => $growthMetrics['completion_rate'] ?? 0,
-            'apiTotalRequests' => $apiUsage['api']['total_requests'] ?? 0,
-            'apiSuccessful' => $apiUsage['api']['successful'] ?? 0,
-            'apiFailed' => $apiUsage['api']['failed'] ?? 0,
-            'userAcquisitionPct' => $this->calculateAcquisitionRate($activeUsers, $totalUsers),
-            'revenueTargetPct' => $this->calculateRevenueTargetRate($approvedRevenue, $approvedPaymentsTarget),
+            'databaseResponseMs' => $databaseResponseMs,
+            'growthUserGrowth' => $growthMetrics['user_growth'] ?? null,
+            'growthRevenueGrowth' => $growthMetrics['revenue_growth'] ?? null,
+            'growthListingGrowth' => $growthMetrics['listing_weekly_growth'] ?? null,
+            'completionRate' => $growthMetrics['completion_rate'] ?? null,
+            'apiTelemetryAvailable' => isset($apiUsage['api']),
+            'apiTotalRequests' => isset($apiUsage['api']) ? (int) ($apiUsage['api']['total_requests'] ?? 0) : null,
+            'apiSuccessful' => isset($apiUsage['api']) ? (int) ($apiUsage['api']['successful'] ?? 0) : null,
+            'apiFailed' => isset($apiUsage['api']) ? (int) ($apiUsage['api']['failed'] ?? 0) : null,
+            'apiLast24Hours' => isset($apiUsage['api']) ? (int) ($apiUsage['api']['last_24h'] ?? 0) : null,
+            'userAcquisitionPct' => $this->calculateActiveUserRate($activeUsers, $totalUsers),
             'providerRetentionPct' => $this->calculateProviderRetention($activePlans, $totalProviders),
         ];
         
@@ -141,8 +201,6 @@ class AdminController {
         }
         $averageTrustScore = $avgRating > 0 ? round($avgRating, 1) : 0;
 
-        $serverMetrics = getServerMetrics();
-
         $adminAnalytics = [
             'totalRequests' => $totalRequests,
             'requestsByProvince' => $requestsByProvince,
@@ -169,7 +227,7 @@ class AdminController {
             } catch (\Exception $e) {}
         }
 
-        return compact('listings', 'requests', 'users', 'payments', 'analytics', 'adminAnalytics', 'verifications', 'notifications', 'auditLogs', 'failedLogins', 'systemOverview', 'databaseStats', 'storageBreakdown', 'averageTrustScore', 'serverMetrics');
+        return compact('listings', 'requests', 'users', 'payments', 'analytics', 'adminAnalytics', 'verifications', 'notifications', 'auditLogs', 'failedLogins', 'systemOverview', 'databaseStats', 'averageTrustScore', 'serverMetrics', 'dashboardCharts');
     }
 
     public function approvePayment($pdo, $paymentId) {
@@ -374,19 +432,17 @@ class AdminController {
         exit;
     }
 
-    private function calculateAcquisitionRate(int $activeUsers, int $totalUsers): float {
-        if ($totalUsers <= 0) return 0.0;
+    private function calculateActiveUserRate(int $activeUsers, int $totalUsers): ?float {
+        if ($totalUsers <= 0) return null;
         return round(($activeUsers / $totalUsers) * 100, 1);
     }
 
-    private function calculateRevenueTargetRate(float $revenue, float $target): float {
-        if ($target <= 0) return 0.0;
-        return round(min(($revenue / $target) * 100, 100), 1);
-    }
-
-    private function calculateProviderRetention(array $activePlans, int $totalProviders): float {
-        if ($totalProviders <= 0) return 0.0;
-        $activeCount = count(array_filter($activePlans, fn($p) => ($p['status'] ?? 'active') === 'active'));
-        return round(($activeCount / $totalProviders) * 100, 1);
+    private function calculateProviderRetention(array $activePlans, int $totalProviders): ?float {
+        if ($totalProviders <= 0) return null;
+        $activeProviderIds = [];
+        foreach ($activePlans as $plan) {
+            $activeProviderIds[(int) $plan['user_id']] = true;
+        }
+        return round((count($activeProviderIds) / $totalProviders) * 100, 1);
     }
 }

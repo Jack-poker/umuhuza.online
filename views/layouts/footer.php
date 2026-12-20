@@ -16,31 +16,43 @@
     </div>
   </div>
 </div>
-<?php if (($_GET['route'] ?? '') !== 'admin-dashboard'): ?>
-<footer class="footer text-white py-5 mt-5">
+<?php if (($_GET['route'] ?? '') !== 'admin-dashboard' && ($headerRoute ?? '') !== 'about'): ?>
+<?php $hideFooterAbout = in_array($headerRoute ?? 'home', ['home', 'provider-dashboard', 'agent-dashboard'], true); ?>
+<?php $hideFooterInfo = ($headerRoute ?? 'home') === 'home'; ?>
+<footer class="footer text-white py-5 mt-5<?= ($headerRoute ?? '') === 'about' ? ' footer--about' : '' ?><?= ($headerRoute ?? '') === 'home' ? ' footer--home' : '' ?>">
   <div class="container row g-4">
+    <?php if (!$hideFooterAbout): ?>
     <div class="col-md-4">
       <h5 data-i18n="footer_about_title">About UMUHUZA.ONLINE</h5>
       <p class="text-light" data-i18n="footer_about_desc">UMUHUZA.ONLINE is a local property and service platform that helps buyers, renters, agents, and service providers discover trusted opportunities, request help, and connect faster in Rwanda.</p>
     </div>
-    <div class="col-md-4">
+    <?php endif; ?>
+    <?php if (!$hideFooterInfo): ?>
+    <div class="<?= $hideFooterAbout ? 'col-md-6' : 'col-md-4' ?>">
       <h5 data-i18n="quick_links">Quick Links</h5>
       <a href="?route=home" class="d-block text-light mb-2" data-i18n="home">Home</a>
       <a href="?route=listings" class="d-block text-light mb-2" data-i18n="listings">Listings</a>
       <a href="?route=register" class="d-block text-light mb-2" data-i18n="provider_registration_link">Provider Registration</a>
       <a href="?route=about" class="d-block text-light mb-2" data-i18n="about">About</a>
     </div>
-    <div class="col-md-4">
+    <div class="<?= $hideFooterAbout ? 'col-md-6' : 'col-md-4' ?>">
       <h5 data-i18n="contact">Contact</h5>
-      <p class="mb-1 text-light">Call: <a href="tel:+250788367073" class="text-light text-decoration-none fw-semibold">+250 788 367 073</a></p>
-      <p class="mb-1 text-light">WhatsApp: <a href="https://wa.me/250788367073" class="text-light text-decoration-none fw-semibold" target="_blank">+250 788 367 073</a></p>
+      <p class="mb-1 text-light"><span data-i18n="footer_call_label">Call:</span> <a href="tel:+250788367073" class="text-light text-decoration-none fw-semibold">+250 788 367 073</a></p>
+      <p class="mb-1 text-light"><span data-i18n="footer_whatsapp_label">WhatsApp:</span> <a href="https://wa.me/250788367073" class="text-light text-decoration-none fw-semibold" target="_blank">+250 788 367 073</a></p>
       <p class="mb-0 text-light" data-i18n="terms_privacy">Terms & Privacy</p>
     </div>
+    <?php endif; ?>
+    <?php if (($headerRoute ?? 'home') === 'home'): ?>
+    <div class="col-12 footer-copyright">
+      <small>© 2026 UMUHUZA. All rights reserved.</small>
+    </div>
+    <?php endif; ?>
   </div>
 </footer>
 <?php endif; ?>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="public/assets/js/app.js?v=<?= filemtime(__DIR__ . '/../../public/assets/js/app.js') ?>"></script>
+<script src="public/assets/js/theme-mode.js?v=<?= filemtime(__DIR__ . '/../../public/assets/js/theme-mode.js') ?>"></script>
 <script src="public/assets/js/onboarding-premium.js?v=<?= filemtime(__DIR__ . '/../../public/assets/js/onboarding-premium.js') ?>"></script>
 <script src="public/assets/js/wizard.js?v=<?= filemtime(__DIR__ . '/../../public/assets/js/wizard.js') ?>"></script>
 <script src="public/assets/js/marketplace-ui.js?v=<?= filemtime(__DIR__ . '/../../public/assets/js/marketplace-ui.js') ?>"></script>
@@ -56,7 +68,7 @@
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>
   <span class="ai-btn-label">AI Assistant</span>
 </button>
-<div id="aiChatContainer" style="display:none; position:fixed; inset:0; z-index:1050; background:rgba(0,0,0,0); pointer-events:none; transition:background 0.3s ease;">
+<div id="aiChatContainer" style="display:none; position:fixed; inset:0; z-index:1050; background:rgba(0,0,0,0); pointer-events:none;">
   <div id="aiChatPanel" class="ai-chat-panel" style="pointer-events:auto;">
     <div class="ai-chat-header">
       <div class="ai-chat-header-left">
@@ -93,7 +105,7 @@
       <form id="aiChatForm" class="ai-chat-form">
         <textarea id="aiChatInput" name="message" class="ai-chat-input" placeholder="Ask about properties, services, or locations..." rows="1" maxlength="1000" aria-label="Type a message" autocomplete="off"></textarea>
         <button id="aiChatSend" type="submit" class="ai-chat-send-btn" aria-label="Send message" disabled>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="21" x2="11" y2="11"/><polyline points="22 2 15 22 11 4"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>
           <span>Send</span>
         </button>
       </form>
@@ -121,6 +133,7 @@
   let conversationOpen = false;
   let isSending = false;
   let lastMessage = '';
+  let closeTimer = null;
 
   // Store user location hint globally for AI context
   window._umLocation = '';
@@ -199,43 +212,43 @@
     return htmlParts.join('');
   }
 
-  // Detect if we are in mobile bottom-sheet mode
-  function isMobile() { return window.innerWidth <= 576; }
-
   function openChat() {
+    if (closeTimer !== null) {
+      window.clearTimeout(closeTimer);
+      closeTimer = null;
+    }
     conversationOpen = true;
-    // Set initial off-screen transform BEFORE showing, so CSS animation plays correctly
-    panel.style.transform = isMobile() ? 'translateY(100%)' : 'translateY(20px)';
-    panel.style.opacity = isMobile() ? '1' : '0';
+    chatContainer.classList.remove('is-open');
     chatContainer.style.display = 'block';
     chatContainer.style.pointerEvents = 'auto';
-    // Force reflow so transition fires from the initial state
     panel.getBoundingClientRect();
-    panel.style.transition = 'transform 0.35s cubic-bezier(0.16,1,0.3,1), opacity 0.3s ease';
-    panel.style.transform = 'translateY(0)';
-    panel.style.opacity = '1';
+    chatContainer.classList.add('is-open');
     // Dim backdrop
-    chatContainer.style.background = 'rgba(0,0,0,0.4)';
-    if (messagesDiv.querySelectorAll('.ai-chat-message, .ai-result-card, .ai-chat-welcome, .ai-chat-typing').length === 0) {
+    chatContainer.style.background = 'rgba(15,23,42,0.32)';
+    const hasConversation = Boolean(messagesDiv.querySelector('.ai-chat-message, .ai-result-card, .ai-chat-typing'));
+    const hasWelcome = Boolean(messagesDiv.querySelector('.ai-chat-welcome'));
+    if (!hasConversation && !hasWelcome) {
       renderWelcome();
     }
     input.focus();
     toggle.setAttribute('aria-expanded', 'true');
-    setTimeout(() => { messagesDiv.scrollTop = messagesDiv.scrollHeight; }, 50);
+    if (hasConversation) {
+      setTimeout(() => { messagesDiv.scrollTop = messagesDiv.scrollHeight; }, 50);
+    }
   }
 
   function closeChat() {
     conversationOpen = false;
-    panel.style.transition = 'transform 0.3s cubic-bezier(0.4,0,1,1), opacity 0.25s ease';
-    panel.style.transform = isMobile() ? 'translateY(100%)' : 'translateY(20px)';
-    panel.style.opacity = isMobile() ? '1' : '0';
+    chatContainer.classList.remove('is-open');
     chatContainer.style.background = 'rgba(0,0,0,0)';
     toggle.setAttribute('aria-expanded', 'false');
-    setTimeout(() => {
+    if (closeTimer !== null) window.clearTimeout(closeTimer);
+    const hideDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 360;
+    closeTimer = window.setTimeout(() => {
       chatContainer.style.display = 'none';
       chatContainer.style.pointerEvents = 'none';
-      panel.style.transition = '';
-    }, 310);
+      closeTimer = null;
+    }, hideDelay);
   }
 
   function clearChat() {
@@ -309,7 +322,7 @@
     if (sender === 'user') {
       bubble.textContent = String(text);
     } else {
-      bubble.innerHTML = formatRichText(String(text));
+      bubble.innerHTML = formatRichText(stripEmoji(String(text)));
     }
 
     div.appendChild(bubble);
@@ -329,34 +342,20 @@
   function renderWelcome() {
     const welcomeDiv = document.createElement('div');
     welcomeDiv.className = 'ai-chat-welcome';
-    welcomeDiv.style.display = 'flex';
-    welcomeDiv.style.flexDirection = 'column';
-    welcomeDiv.style.alignItems = 'center';
-    welcomeDiv.style.justifyContent = 'center';
-    welcomeDiv.style.gap = '20px';
-    welcomeDiv.style.padding = '20px';
-    welcomeDiv.style.textAlign = 'center';
 
     const iconDiv = document.createElement('div');
     iconDiv.className = 'ai-chat-welcome-icon';
-    iconDiv.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1L12 21M5.5 7l1.5 14 6-2 5 5"/><path d="M19.5 7l-1.5 14-6-2-5 5"/></svg>';
-    iconDiv.style.color = 'var(--primary)';
-    iconDiv.style.marginBottom = '8px';
+    iconDiv.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1L12 21M5.5 7l1.5 14 6-2 5 5"/><path d="M19.5 7l-1.5 14-6-2-5 5"/></svg>';
     welcomeDiv.appendChild(iconDiv);
 
     const textDiv = document.createElement('div');
     textDiv.className = 'ai-chat-welcome-text';
-    textDiv.innerHTML = '<p class="ai-chat-welcome-title" style="font-weight: 800; font-size: 1.2rem; margin: 0 0 8px 0;">' + AI_STRINGS.welcome + '</p>' +
-      '<p class="ai-chat-welcome-body" style="font-size: 0.9rem; color: var(--muted-foreground); margin: 0;">' + AI_STRINGS.welcome_body + '</p>';
+    textDiv.innerHTML = '<p class="ai-chat-welcome-title">' + AI_STRINGS.welcome + '</p>' +
+      '<p class="ai-chat-welcome-body">' + AI_STRINGS.welcome_body + '</p>';
     welcomeDiv.appendChild(textDiv);
 
     const suggestionsDiv = document.createElement('div');
     suggestionsDiv.className = 'ai-chat-suggestions';
-    suggestionsDiv.style.display = 'flex';
-    suggestionsDiv.style.flexDirection = 'column';
-    suggestionsDiv.style.gap = '8px';
-    suggestionsDiv.style.width = '100%';
-    suggestionsDiv.style.maxWidth = '320px';
 
     const suggestions = [
       { iconKey: 'home', labelKey: 'ai_suggest_find_house' },
@@ -414,12 +413,10 @@ suggestions.forEach(s => {
 
     welcomeDiv.appendChild(suggestionsDiv);
     messagesDiv.appendChild(welcomeDiv);
-    messagesDiv.scrollTop = messagesDiv.scrollHeight;
   }
 
   function stripEmoji(str) {
-    if (!str) return str;
-    return str.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').trim();
+    return String(str).replace(/[\u{1F1E6}-\u{1F1FF}\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{20E3}\u{E0020}-\u{E007F}]/gu, '').replace(/[ \t]{2,}/g, ' ').trim();
   }
 
   function renderResults(results) {
@@ -503,21 +500,21 @@ suggestions.forEach(s => {
 
     const errorDiv = document.createElement('div');
     errorDiv.className = 'ai-chat-error';
-    errorDiv.style.cssText = 'display: none; align-items: center; gap: 8px; padding: 12px 16px; background: var(--primary)/5; color: var(--primary); border: 1px solid var(--primary); border-radius: var(--radius); margin: 12px 0;';
+    errorDiv.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><span class="ai-chat-error-message"></span>';
+    const errorMessage = Object.prototype.hasOwnProperty.call(AI_STRINGS, messageKey)
+      ? t(messageKey)
+      : String(messageKey || t('error_generic'));
+    errorDiv.querySelector('.ai-chat-error-message').textContent = errorMessage;
 
-    errorDiv.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg><span>' + t(messageKey) + '</span>';
-
-    const retryBtn = document.createElement('button');
-    retryBtn.className = 'ai-chat-retry';
-    retryBtn.type = 'button';
-    retryBtn.textContent = t('retry');
-    retryBtn.setAttribute('aria-label', 'Retry');
-    retryBtn.style.cssText = 'background: none; border: none; color: var(--primary); font-size: 0.875rem; font-weight: 600; cursor: pointer; padding: 0; min-width: 0; margin-left: auto;';
-
-    retryBtn.addEventListener('click', onRetry);
-
-    errorDiv.appendChild(retryBtn);
-    errorDiv.style.display = 'flex';
+    if (typeof onRetry === 'function') {
+      const retryBtn = document.createElement('button');
+      retryBtn.className = 'ai-chat-retry';
+      retryBtn.type = 'button';
+      retryBtn.textContent = t('retry');
+      retryBtn.setAttribute('aria-label', 'Retry');
+      retryBtn.addEventListener('click', onRetry);
+      errorDiv.appendChild(retryBtn);
+    }
     messagesDiv.appendChild(errorDiv);
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
   }
@@ -564,7 +561,10 @@ suggestions.forEach(s => {
           renderResults(data.results);
         }
       } else {
-        showError('error_generic', () => {
+        const failureMessage = typeof data.response === 'string' && data.response.trim()
+          ? data.response.trim().slice(0, 300)
+          : 'error_generic';
+        showError(failureMessage, () => {
           messagesDiv.querySelector('.ai-chat-error')?.remove();
           if (lastMessage) {
             input.value = lastMessage;

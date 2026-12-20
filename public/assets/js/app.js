@@ -143,7 +143,7 @@ document.addEventListener('DOMContentLoaded', function () {
       step3_title: '3. Direct contact',
       step3_desc: 'Call or message property owners or service providers on WhatsApp directly with zero commission.',
       pricing_badge: 'SUBSCRIPTIONS & PLANS',
-      pricing_title: 'Service Provider & Agent Subscriptions',
+      pricing_title: 'Subscription plans for providers and agents',
       pricing_sub: 'Choose the right plan to boost your visibility and get more clients across Rwanda.',
       free_plan_tag: 'BASIC',
       free_plan_name: 'Free Plan',
@@ -201,6 +201,173 @@ document.addEventListener('DOMContentLoaded', function () {
       view_all_updates: 'View all updates',
       verified_pro: 'Verified Pro',
       view_listings: 'View Listings',
+      real_estate_title: 'Real Estate & Properties',
+      verified_properties: 'Verified Properties',
+      real_estate_desc: 'Houses, apartments, land/plots, and commercial properties for rent or sale across Rwanda.',
+      services_title: 'Service Providers & Professionals',
+      instant_matching: 'Instant matching',
+      services_desc: 'Plumbers, electricians, builders, repair technicians, transport providers, and other trusted professionals.',
+      houses: 'Houses',
+      apartments: 'Apartments',
+      land_plots: 'Land / Plots',
+      commercial: 'Commercial',
+      for_rent: 'For Rent',
+      for_buy: 'For Sale',
+      plumbing: 'Plumbing',
+      electrical: 'Electrical',
+      construction: 'Construction',
+      technical_repairs: 'Technical Repairs',
+      transport_logistics: 'Transport & Logistics',
+      general_services: 'General Services',
+      transport_title: 'Transport & Logistics',
+      transport_badge: 'Motos & Cargo',
+      transport_desc: 'Find motorcycle and car taxis, delivery, cargo, and moving services near you.',
+      all_categories: 'All Categories',
+      category_real_estate: 'Real Estate & Properties',
+      category_services: 'Service Providers',
+      category_plumbing: 'Plumbing & Drainage',
+      category_electrical: 'Electrical & Power',
+      category_technical: 'Technical Repairs',
+      category_logistics: 'Transport & Logistics',
+      category_construction: 'Construction & Building',
+      select_category: 'Select category',
+      any_province: 'Any Province',
+      select_province: 'Select province',
+      any_district: 'Any District',
+      select_district: 'Select district',
+      reset_search_filters: 'Reset all search filters',
+      all_properties: 'All Properties',
+      all_services: 'All Services',
+      all_transport: 'All Transport',
+      show_all_properties: 'Show all properties',
+      show_all_services: 'Show all services',
+      show_all_transport: 'Show all transport',
+      transport_motorcycle_taxi: 'Motorcycle Taxi',
+      transport_car_taxi: 'Car Taxi / Private Hire',
+      transport_parcel_courier: 'Parcel & Courier',
+      transport_goods_cargo: 'Goods & Cargo',
+      transport_moving: 'House / Office Moving',
+      hero_title_start: 'Your Needs.',
+      hero_title_location: 'Your Location.',
+      hero_title_end: 'Your Connection.',
+      hero_tagline: 'Rwanda’s Verified Marketplace & Services Hub',
+      hero_eyebrow_default: 'UMUHUZA VERIFIED • Official Marketplace',
+      view_profile: 'View profile',
+      listing_filter_all: 'All',
+      listing_filter_agents: 'Agents',
+      listing_filter_services: 'Service Providers',
+      distance_unavailable: 'Distance unavailable',
+      distance_nearby_under_1km: 'Nearby (< 1 km)',
+      distance_km_away: 'About {distance} km away',
+      distance_nearby_same_area: 'Nearby (same area)',
+      distance_km_estimated: 'About {distance} km (estimated)',
+      password_show: 'Show',
+      password_hide: 'Hide',
+      listings_filter_title: 'Filter marketplace',
+      listings_keyword_placeholder: 'Keyword',
+      listings_category_placeholder: 'Category',
+      listings_location_placeholder: 'Province / District',
+      listings_price_placeholder: 'Max price',
+      listings_filter_submit: 'Apply filters',
+      listings_sort_notice: 'Premium listings appear first, followed by verified providers and newest posts.',
+      listings_page_title: 'Marketplace listings',
+      listings_page_intro: 'Real properties, professional services, and verified providers.',
+      listings_sorted_by_priority: 'Sorted by priority',
+      listing_verified: 'Verified',
+      listing_no_description: 'No description available yet.',
+      listing_views_label: 'Views:',
+      listing_likes_label: 'Likes:',
+      listing_rating_label: 'rating',
+      listing_call: 'Call',
+      listing_share: 'Share',
+      listing_details: 'Details',
+      listing_chat_whatsapp: 'Chat on WhatsApp',
+      listing_whatsapp_unavailable: 'WhatsApp unavailable',
+      listing_aria_chat_whatsapp: 'Chat with provider on WhatsApp',
+      listing_aria_share_whatsapp: 'Share listing via WhatsApp',
+      footer_call_label: 'Call:',
+      footer_whatsapp_label: 'WhatsApp:',
+      province_eastern: 'Eastern Province',
+      province_kigali: 'Kigali',
+      province_northern: 'Northern Province',
+      province_southern: 'Southern Province',
+      province_western: 'Western Province',
+      auth_login_title: 'Welcome back',
+      auth_login_subtitle: 'Sign in to UMUHUZA.ONLINE',
+      auth_login_identifier: 'Phone Number or Email',
+      auth_login_identifier_placeholder: '077... or you@example.com',
+      auth_login_password: 'Password',
+      auth_login_password_placeholder: 'Enter your password',
+      auth_login_remember: 'Remember me',
+      auth_login_forgot: 'Forgot password?',
+      auth_login_submit: 'Login',
+      auth_login_no_account: 'Don’t have an account?',
+      auth_login_create_account: 'Create one',
+      auth_login_verified_agents: 'Verified agents',
+      auth_login_secure_payments: 'Secure payments',
+      auth_login_fast_matching: 'Fast matching',
+      request_type_select: 'Select type...',
+      request_group_real_estate: 'Real Estate',
+      request_option_property: 'Property / Real Estate',
+      request_group_home_building: 'Home & Building',
+      request_option_electrician: 'Electrician',
+      request_option_plumber: 'Plumber',
+      request_option_painter: 'Painter',
+      request_option_welder: 'Welder',
+      request_option_cleaner: 'Cleaner',
+      request_option_security: 'Security Service',
+      request_group_technical: 'Technical',
+      request_option_mechanic: 'Mechanic (Vehicle Repair)',
+      request_option_technician: 'Technician (Electronics)',
+      request_option_it_support: 'IT Support',
+      request_option_freelancer: 'Freelancer / Consultant',
+      request_group_transport: 'Transport & Logistics',
+      request_option_moto_taxi: 'Motorcycle Taxi (Moto)',
+      request_option_car_taxi: 'Car Taxi / Private Hire',
+      request_option_courier: 'Parcel & Courier Delivery',
+      request_option_goods_transport: 'Goods & Cargo Transport',
+      request_option_moving: 'House / Office Moving',
+      request_group_other: 'Other',
+      request_option_general: 'General / Other',
+      location_browsing_near: 'You are browsing listings near:',
+      location_nearest_first: 'Showing nearest results first',
+      location_enable_prompt: 'Enable location for better recommendations',
+      enable_now: 'Enable now',
+      showing_results_near: 'Showing results near',
+      location_detection_failed: 'Unable to detect location automatically. Please enter your area.',
+      agents_available_area: 'There are {count} verified real estate agents available in your area.',
+      providers_available_area: 'There are {count} verified service providers available in your area.',
+      about_page_badge: 'ABOUT UMUHUZA.ONLINE',
+      about_page_title: 'A marketplace for property and local services in Rwanda',
+      about_page_intro: 'UMUHUZA.ONLINE connects property buyers and renters with real estate agents and local service providers across Rwanda.',
+      about_explore_marketplace: 'Explore Marketplace',
+      about_join_provider_agent: 'Join as Provider / Agent',
+      about_mission_title: 'Our mission',
+      about_mission_text: 'To make finding property and hiring skilled professionals in Rwanda transparent, reliable, and accessible by bringing local listings and service providers together.',
+      about_steps_badge: 'Simple steps',
+      about_how_title: 'How UMUHUZA.ONLINE works',
+      about_how_intro: 'A local marketplace connecting clients, real estate agents, and service providers across Rwanda.',
+      about_step1_title: 'Search or submit a request',
+      about_step1_text: 'Browse property and service listings, or send a request for what you need. Clients can submit requests without an account.',
+      about_step2_title: 'Get matched nearby',
+      about_step2_text: 'Requests are matched with nearby agents and service providers based on location and the type of help needed.',
+      about_step3_title: 'Contact the provider',
+      about_step3_text: 'Call or WhatsApp the agent or service provider directly from the listing, with no commission.',
+      about_plans_badge: 'For providers and agents',
+      subscription_month: 'RWF / mo',
+      about_faq_badge: 'HELP & KNOWLEDGE BASE',
+      about_faq_title: 'Frequently asked questions',
+      about_faq_intro: 'Practical help for using the marketplace.',
+      about_faq_q1: 'How can property owners and service providers post listings?',
+      about_faq_a1: 'Register as a provider or agent, then open the Provider Dashboard and choose Post Listing. Add a title, price, province, district and sector, description, and photos. The listing is published on the marketplace.',
+      about_faq_q2: 'How do I update my profile or contact details?',
+      about_faq_a2: 'Sign in and open Profile Settings in your dashboard. You can update your business name, phone and WhatsApp numbers, email, location, profile photo, and password. Save your changes to update your profile and listings.',
+      about_faq_q3: 'What details should I include in a request?',
+      about_faq_a3: 'Select Submit Request and include your name, contact phone, location, request type, and a short description of what you need. A client account is not required.',
+      about_faq_q4: 'Are providers and agents verified?',
+      about_faq_a4: 'Platform administrators check account registration and phone numbers. Accounts that complete verification receive a Verified badge on their profile.',
+      about_faq_q5: 'Can I use UMUHUZA.ONLINE on a smartphone?',
+      about_faq_a5: 'Yes. The marketplace is responsive and works on smartphones, tablets, and desktop computers.',
       simple_instant: 'SIMPLE & INSTANT'
     },
     rw: {
@@ -226,7 +393,7 @@ document.addEventListener('DOMContentLoaded', function () {
       provider_registration: 'Kwiyandikisha nka Provider',
       login_title: 'Murakaza neza kuri UMUHUZA.ONLINE',
       login_intro: 'Shaka abakozi bemewe, ibyatangaza byiza, n’amasoko mashya mu isoko imwe yizewe.',
-      login_chip_verified: 'Abakozi bemewe',
+      login_chip_verified: 'Abahuza b\'imitungo bemewe',
       login_chip_fast: 'Guhita guhuza',
       login_chip_premium: 'Kugaragara kw’icyiciro cyiza',
       login_heading: 'Injira muri konte ya marketplace yawe',
@@ -259,19 +426,19 @@ document.addEventListener('DOMContentLoaded', function () {
       about_text_1: 'UMUHUZA.ONLINE ifasha abaguzi, abashaka gutura, abakozi, n’abatanga serivisi kubona amazu n’ibikorwa byizewe mu mwanya umwe. Uhereye ku byatangazo by’amazu kugeza ku buhuzabwonerabubata, byose byateguwe kugirango ubone byoroshye kandi ukize.',
       about_text_2: 'Intego yacu yoroshye: gufasha abantu kubona ibintu hafi yawe, vuba, kandi bakizera.',
       verified_providers: 'Abatanga serivisi bemewe',
-      verified_providers_text: 'Abakozi bemewe bitezimbere bazahita bagusubiza.',
+      verified_providers_text: 'Abahuza b\'imitungo n\'amakipe ya serivisi bizewe kandi yiteguye gusubiza vuba.',
       nearby_results: 'Ibyegeranyo biri hafi',
       nearby_results_text: 'Ibyifuzo biri hafi yawe bikuraho abantu bakwiriye vuba.',
       simple_flow: 'Uburyo bworoshye',
       simple_flow_text: 'Reba, usabe, uhuzwe nta bintu byoroshye byatangiye.',
-      nearby_section_title: 'Ibyegeranyo biri hafi',
-      nearby_section_sub: 'Abakozi n’ibyatangazwa biri hafi yawe byateguwe ukurikije ubusanzwe.',
+      nearby_section_title: 'Amatangazo ari hafi yawe',
+      nearby_section_sub: "Abahuza n'amatangazo byo hafi yawe bitondekanye hakurikijwe intera.",
       live_location_suggestions: 'Ibyifuzo by’ahantu biriho',
       featured_listings_title: 'Ibyatangaza byihariye',
       featured_listings_sub: 'Ibyatangaza byatejwe imbere kugira byagaragare neza.',
       browse_all: 'Reba byose',
-      top_rated_providers_title: 'Abatanga serivisi b’icyiciro cyiza',
-      top_rated_providers_sub: 'Imyirondoro yemewe igereranwa ukurikije amanota n’ibikorwa.',
+      top_rated_providers_title: 'Abatanga serivisi bafite amanota menshi',
+      top_rated_providers_sub: "Abatanga serivisi bemejwe bashyirwa ku rutonde hakurikijwe amanota y'abakiriya n'ibikorwa byabo.",
       fresh_provider_suggestions: 'Ibyifuzo bishya by’abatanga serivisi',
       recent_activity_title: 'Ibyabaye vuba',
       recent_activity_sub: 'Ibyatangaza bishya n’ibisabwa biri kubaho mu isoko.',
@@ -279,7 +446,7 @@ document.addEventListener('DOMContentLoaded', function () {
       trending_services_title: 'Serivisi zikwiriye',
       trending_services_sub: 'Byakozwe ku isoko no ku bintu abantu basaba.',
       request_callout_title: 'Saba serivisi cyangwa umutungo',
-      request_callout_sub: 'Nta konti irakenewe. Ohereza icyifuzo, abatanga serivisi bemewe bazaguhamagara.',
+      request_callout_sub: 'Nta konti ikenewe. Ohereza icyifuzo, abatanga serivisi bemewe bazaguhamagara.',
       submit_request_button: 'Ohereza icyifuzo',
       request_form_title: 'Ifishi y’icyifuzo',
       request_form_sub: 'Yihuse, irahari, nta konti irakenewe',
@@ -296,7 +463,7 @@ document.addEventListener('DOMContentLoaded', function () {
       view_details: 'Reba ibisobanuro',
       tagline: 'Guhuza Abantu n\'Serivisi',
       filter_all: 'Byose',
-      filter_agents: 'Abakozi',
+      filter_agents: 'Abahuza b\'imitungo',
       filter_services: 'Abatanga Serivisi',
       about_eyebrow: 'Ibyerekeye sisitemu yacu',
       about_main_title: 'Isoko ryoroshye rihuza abanyarwanda',
@@ -311,30 +478,30 @@ document.addEventListener('DOMContentLoaded', function () {
       about_why_1: 'Ikora neza kuri mudasobwa, tabulete, no kuri telefone.',
       about_why_2: 'Ibyiciro bisobanutse by\'ibyatangazo, ibisabwa, n\'abatanga serivisi.',
       about_why_3: 'Yateguwe kugira ngo yorohere buri wese gukoresha.',
-      hero_verified_agents: 'Abakozi Bemewe',
+      hero_verified_agents: 'Abahuza b\'Imitungo Bemejwe',
       hero_verified_providers: 'Abatanga Serivisi Bemewe',
-      hero_secure_marketplace: 'Isoko Yizewe',
-      hero_fast_requests: 'Ibisabwa Yihuse',
+      hero_secure_marketplace: 'Isoko ryizewe',
+      hero_fast_requests: 'Ibisabwa byihuse',
       badge_verified: 'Yemewe',
       premium_visibility: 'Kugaragara neza',
       marketplace_trusted: 'Isoko yizewe',
       recent_activity_sub: 'Ibyatangazwa bishya n\'ibisabwa bishya mu muryango.',
       join_title: 'Witeguye kwinjira muri UMUHUZA.ONLINE?',
       join_sub: 'Hitamo uruhare rwawe uhatangire guhuza n\'abaguzi, abakodesha cyangwa abashaka serivisi.',
-      become_agent: 'Ba Umukozi w\'Umutungo',
-      become_agent_desc: 'Gura cyangwa ukodeshe imitungo ugemure abaguzi n\'abakodesha mu Rwanda',
+      become_agent: 'Ba umuhuza w\'imitungo',
+      become_agent_desc: 'Shyira imitungo ku isoko, ufashe abaguzi n\'abakodesha bemejwe mu Rwanda hose.',
       get_started: 'Tangira ubu',
       become_provider: 'Ba Umutanga Serivisi',
       become_provider_desc: 'Tanga serivisi zawe wakire ibisabwa biturutse ku bakiriya bashaka ubuhanga bwawe',
       browse_connect: 'Shakisha & Uhuzwe',
-      browse_connect_desc: 'Shaka abakozi bizewe, abatanga serivisi, woshyireho n\'ibisabwa ukeneye',
+      browse_connect_desc: "Shaka abahuza b'imitungo n'abatanga serivisi bizewe, cyangwa wohereze icyifuzo cyawe.",
       explore_now: 'Shakisha ubu',
       footer_about_title: 'Ibyerekeye UMUHUZA.ONLINE',
       footer_about_desc: 'UMUHUZA.ONLINE ni urutonde rwa serivisi n\'imitungo rufasha abaguzi, abakodesha, abakozi n\'abatanga serivisi kubona amahirwe yizewe no guhuzwa vuba mu Rwanda.',
       quick_links: 'Ibyerekezo',
-      provider_registration_link: 'Kwiyandikisha nka Provider',
+      provider_registration_link: "Kwiyandikisha nk'utanga serivisi",
       contact: 'Tuvugishe',
-      terms_privacy: 'Amategeko & Umutekano',
+      terms_privacy: 'Amategeko n\'ubuzima bwite',
       badge_new: 'Gishya',
       how_it_works_badge: 'BYOROSHYE & AKO KANYA',
       how_it_works_title: 'Uko UMUHUZA.ONLINE akora',
@@ -345,32 +512,32 @@ document.addEventListener('DOMContentLoaded', function () {
       step2_desc: 'Sistemi ituma icyifuzo cyawe kigera ku batanga serivisi n\'aba-agents bari hafi yawe muri ako karere/umurenge.',
       step3_title: '3. Vugana nawe direct',
       step3_desc: 'Hamagara cyangwa wandikire nyir\'inzu cyangwa umutanga serivisi kuri WhatsApp direct nta komisiyo.',
-      pricing_badge: 'SUBSCRIPTIONS & PLANS',
-      pricing_title: 'Izamuragaciro n\'Ibiciro by\'Abatanga Serivisi',
+      pricing_badge: 'GAHUNDA Z\'IFATABUGUZI',
+      pricing_title: 'Gahunda z\'ifatabuguzi',
       pricing_sub: 'Hitamo gahunda igukwiriye kugira ngo ugaragare imbere kandi ubone abakiriya benshi mu Rwanda.',
       free_plan_tag: 'BASIC',
-      free_plan_name: 'Free Plan',
+      free_plan_name: "Gahunda y'ubuntu",
       free_plan_desc: 'Nziza ku bantu batangiye gukoresha urubuga.',
       free_feat_1: 'Bigera kuri 5 mu cyumweru',
       free_feat_2: 'Kugaragara kwasanzwe',
-      free_feat_3: 'Abakiriya 5 ku buntu monthly',
-      free_feat_4: 'Abakiriya batinda kuruta aba Premium',
+      free_feat_3: 'Ibyifuzo 5 by\'abakiriya ku buntu buri kwezi',
+      free_feat_4: 'Ibyifuzo by\'abakiriya bishobora kuza bitinze',
       start_free: 'Tangira Ku Buntu',
-      popular: 'IKUNZWE CYANWA',
+      popular: 'IKUNZWE CYANE',
       premium_plan_tag: 'GROWTH',
-      premium_plan_name: 'Premium Plan',
-      premium_plan_desc: 'Yagenewe aba-agents n\'ibatanga serivisi bifuza abakiriya benshi.',
+      premium_plan_name: 'Gahunda ya Premium',
+      premium_plan_desc: 'Yagenewe abahuza b\'imitungo n\'abatanga serivisi bashaka kubona abakiriya benshi.',
       prem_feat_1: 'Bigera kuri 20 mu cyumweru',
-      prem_feat_2: 'Kuja imbere mu gushakisha',
-      prem_feat_3: 'Alerts z\'ako kanya z\'abakiriya',
-      prem_feat_4: 'Icyangombwa cy\'Umutanga Serivisi Wenzwe',
+      prem_feat_2: 'Kugaragara imbere mu bisubizo by\'ishakisha',
+      prem_feat_3: 'Kumenyeshwa ako kanya ibyifuzo bishya',
+      prem_feat_4: 'Ikirango cy\'utanga serivisi wagenzuwe',
       get_premium: 'Zamura kuri Premium',
       super_plan_tag: 'VIP EXECUTIVE',
-      super_plan_name: 'Super VIP Plan',
-      super_plan_desc: 'Kuja ku mwanya wa mbere muba-agents n\'ibatanga serivisi mu Rwanda.',
+      super_plan_name: 'Gahunda ya Super VIP',
+      super_plan_desc: 'Bona umwanya wa mbere mu bashakisha abahuza b\'imitungo n\'abatanga serivisi mu Rwanda.',
       super_feat_1: 'Ibyatangazwa bitagira umupaka',
       super_feat_2: 'Umwanya wa #1 mu gushakisha',
-      super_feat_3: 'Guhabwa abakiriya ako kanya & SMS',
+      super_feat_3: 'Kwakira ibyifuzo by\'abakiriya ako kanya na SMS',
       super_feat_4: 'Ikirango cya VIP & Ubufasha bwihariye',
       get_super: 'Bona Super VIP',
       flagship_real_estate: 'Imitungo & Amazu',
@@ -396,45 +563,252 @@ document.addEventListener('DOMContentLoaded', function () {
       search_button: 'Shakisha',
       clear_button: 'Siba',
       details_button: 'Ibisobanuro',
-      hero_browse_all: 'Reba Ibyamamaza Byose',
-      hero_post_request: 'Saba Serivisi',
+      hero_browse_all: 'Reba amatangazo yose',
+      hero_post_request: 'Ohereza icyifuzo',
       post_request_free: 'Saba Serivisi Ku Buntu',
       view_all_listings: 'Reba ibyamamaza byose',
       find_more_pros: 'Shaka abandi banyamwuga',
       view_all_updates: 'Reba amakuru mashya',
       verified_pro: 'Umunyamwuga Wemejwe',
       view_listings: 'Reba Ibyamamaza',
+      real_estate_title: "Amazu n'imitungo",
+      verified_properties: 'Imitungo yagenzuwe',
+      real_estate_desc: "Amazu, ibyumba, ibibanza n'imitungo y'ubucuruzi bikodeshwa cyangwa bigurishwa mu Rwanda hose.",
+      services_title: "Abatanga serivisi n'abanyamwuga",
+      instant_matching: 'Guhuza ako kanya',
+      services_desc: "Abafundi b'amazi n'amashanyarazi, abubatsi, abasana ibikoresho, abatwara abantu n'imizigo, n'abandi banyamwuga.",
+      houses: 'Amazu',
+      apartments: "Inzu zo guturamo",
+      land_plots: 'Ibibanza',
+      commercial: "Imitungo y'ubucuruzi",
+      for_rent: 'Ibikodeshwa',
+      for_buy: 'Ibigurishwa',
+      plumbing: "Amazi n'imiyoboro",
+      electrical: 'Amashanyarazi',
+      construction: 'Ubwubatsi',
+      technical_repairs: 'Gusana ibikoresho',
+      transport_logistics: "Ubwikorezi n'imizigo",
+      general_services: 'Serivisi rusange',
+      transport_title: "Ubwikorezi n'imizigo",
+      transport_badge: "Moto n'imizigo",
+      transport_desc: "Shaka moto, tagisi, serivisi zo kugeza ibintu, gutwara imizigo no kwimura ibintu hafi yawe.",
+      all_categories: 'Ibyiciro byose',
+      category_real_estate: "Amazu n'imitungo",
+      category_services: 'Abatanga serivisi',
+      category_plumbing: "Amazi n'imiyoboro",
+      category_electrical: 'Amashanyarazi',
+      category_technical: 'Gusana ibikoresho',
+      category_logistics: "Ubwikorezi n'imizigo",
+      category_construction: 'Ubwubatsi',
+      select_category: 'Hitamo icyiciro',
+      any_province: 'Intara iyo ari yo yose',
+      select_province: 'Hitamo intara',
+      any_district: 'Akarere ako ari ko kose',
+      select_district: 'Hitamo akarere',
+      reset_search_filters: 'Siba ibyatoranyijwe mu gushakisha',
+      all_properties: 'Imitungo yose',
+      all_services: 'Serivisi zose',
+      all_transport: 'Ubwikorezi bwose',
+      show_all_properties: 'Reba imitungo yose',
+      show_all_services: 'Reba serivisi zose',
+      show_all_transport: 'Reba ubwikorezi bwose',
+      transport_motorcycle_taxi: 'Moto',
+      transport_car_taxi: "Tagisi y'imodoka",
+      transport_parcel_courier: 'Gutanga amabaruwa n\'ibipaki',
+      transport_goods_cargo: 'Gutwara imizigo',
+      transport_moving: 'Kwimura inzu cyangwa ibiro',
+      hero_title_start: 'Ibyo ukeneye.',
+      hero_title_location: 'Aho uherereye.',
+      hero_title_end: 'Aho uhurira.',
+      hero_tagline: "Isoko ryizewe n'ihuriro ry'imitungo na serivisi mu Rwanda",
+      hero_eyebrow_default: 'UMUHUZA YAGENZUWE • Isoko ryemewe',
+      view_profile: 'Reba umwirondoro',
+      listing_filter_all: 'Byose',
+      listing_filter_agents: 'Abahuza b\'imitungo',
+      listing_filter_services: 'Abatanga serivisi',
+      distance_unavailable: 'Ntitwashoboye kumenya intera.',
+      distance_nearby_under_1km: 'Hafi yawe (munsi ya km 1)',
+      distance_km_away: 'Intera igera kuri km {distance}',
+      distance_nearby_same_area: 'Hafi yawe (mu gace kamwe)',
+      distance_km_estimated: 'Intera yagereranijwe ni km {distance}',
+      password_show: 'Erekana',
+      password_hide: 'Hisha',
+      listings_filter_title: 'Shungura amatangazo',
+      listings_keyword_placeholder: "Ijambo ry'ingenzi",
+      listings_category_placeholder: 'Icyiciro',
+      listings_location_placeholder: 'Intara / Akarere',
+      listings_price_placeholder: 'Igiciro ntarengwa',
+      listings_filter_submit: 'Koresha amahitamo',
+      listings_sort_notice: "Amatangazo yo mu byiciro byo hejuru agaragara mbere, hagakurikiraho abatanga serivisi bemejwe n'amatangazo mashya.",
+      listings_page_title: "Amatangazo yo ku isoko",
+      listings_page_intro: "Imitungo nyakuri, serivisi z'umwuga n'abatanga serivisi bemejwe.",
+      listings_sorted_by_priority: "Byashyizwe ku murongo w'iby'ingenzi",
+      listing_verified: 'Byemejwe',
+      listing_no_description: 'Nta bisobanuro birahari ubu.',
+      listing_views_label: 'Amarebwa:',
+      listing_likes_label: 'Ababikunze:',
+      listing_rating_label: 'amanota',
+      listing_call: 'Hamagara',
+      listing_share: 'Sangiza',
+      listing_details: 'Ibisobanuro',
+      listing_chat_whatsapp: 'Ganira kuri WhatsApp',
+      listing_whatsapp_unavailable: 'WhatsApp ntiboneka',
+      listing_aria_chat_whatsapp: "Ganira n'utanga serivisi kuri WhatsApp",
+      listing_aria_share_whatsapp: 'Sangiza itangazo kuri WhatsApp',
+      footer_call_label: 'Hamagara:',
+      footer_whatsapp_label: 'WhatsApp:',
+      province_eastern: 'Intara y\'Iburasirazuba',
+      province_kigali: 'Umujyi wa Kigali',
+      province_northern: 'Intara y\'Amajyaruguru',
+      province_southern: 'Intara y\'Amajyepfo',
+      province_western: 'Intara y\'Iburengerazuba',
+      auth_login_title: 'Wongeye kugaruka',
+      auth_login_subtitle: 'Injira muri UMUHUZA.ONLINE',
+      auth_login_identifier: 'Nimero ya telefone cyangwa imeyili',
+      auth_login_identifier_placeholder: '077... cyangwa wowe@example.com',
+      auth_login_password: 'Ijambobanga',
+      auth_login_password_placeholder: 'Andika ijambobanga ryawe',
+      auth_login_remember: 'Unyibuke',
+      auth_login_forgot: 'Wibagiwe ijambobanga?',
+      auth_login_submit: 'Injira',
+      auth_login_no_account: 'Nta konti ufite?',
+      auth_login_create_account: 'Iyandikishe',
+      auth_login_verified_agents: 'Abahuza b\'imitungo bemejwe',
+      auth_login_secure_payments: 'Kwishyura mu mutekano',
+      auth_login_fast_matching: 'Guhuza byihuse',
+      request_type_select: 'Hitamo ubwoko bw\'icyifuzo...',
+      request_group_real_estate: 'Imitungo itimukanwa',
+      request_option_property: 'Umutungo / Imitungo itimukanwa',
+      request_group_home_building: 'Inzu n\'ubwubatsi',
+      request_option_electrician: 'Umunyamwuga mu mashanyarazi',
+      request_option_plumber: 'Umunyamwuga mu miyoboro y\'amazi',
+      request_option_painter: 'Umupenteri',
+      request_option_welder: 'Umunyasudira ibyuma',
+      request_option_cleaner: 'Isuku',
+      request_option_security: 'Serivisi z\'umutekano',
+      request_group_technical: 'Tekiniki',
+      request_option_mechanic: 'Umukanishi w\'ibinyabiziga',
+      request_option_technician: 'Umunyatekiniki mu bikoresho by\'ikoranabuhanga',
+      request_option_it_support: 'Ubufasha mu ikoranabuhanga (IT)',
+      request_option_freelancer: 'Uwigenga / Umujyanama',
+      request_group_transport: 'Ubwikorezi n\'imicungire y\'imizigo',
+      request_option_moto_taxi: 'Tagisi ya moto',
+      request_option_car_taxi: 'Tagisi y\'imodoka / gutwara abantu ku giti cyabo',
+      request_option_courier: 'Gutanga amabaruwa n\'ibipaki',
+      request_option_goods_transport: 'Gutwara ibicuruzwa n\'imizigo',
+      request_option_moving: 'Kwimura inzu / ibiro',
+      request_group_other: 'Ibindi',
+      request_option_general: 'Rusange / Ibindi',
+      location_browsing_near: 'Urimo kureba amatangazo yo hafi ya:',
+      location_nearest_first: 'Ibyegereye ni byo bibanza kugaragara',
+      location_enable_prompt: 'Emera ahantu uherereye kugira ngo ubone ibyifuzo bikwegereye',
+      enable_now: 'Emera ubu',
+      showing_results_near: 'Ibyavuye mu gushakisha hafi ya',
+      location_detection_failed: 'Ntibishobotse kubona aho uri. Andika agace urimo.',
+      agents_available_area: "Hafi yawe hari abahuza b'imitungo bemejwe: {count}.",
+      providers_available_area: 'Hafi yawe hari abatanga serivisi bemewe: {count}.',
+      about_page_badge: 'IBYEREKEYE UMUHUZA.ONLINE',
+      about_page_title: "Isoko rihuza abashaka amazu n'imitungo na serivisi zo mu Rwanda",
+      about_page_intro: "UMUHUZA.ONLINE ihuza abaguzi n'abakodesha imitungo n'abahuza b'imitungo hamwe n'abatanga serivisi bo mu Rwanda.",
+      about_explore_marketplace: 'Sura isoko',
+      about_join_provider_agent: "Iyandikishe nk'utanga serivisi cyangwa umuhuza w'imitungo",
+      about_mission_title: 'Intego yacu',
+      about_mission_text: "Gufasha abantu kubona imitungo no guha akazi abanyamwuga mu Rwanda mu buryo bunoze, bwizewe kandi buboneye, duhuza amatangazo n'abatanga serivisi bo hafi.",
+      about_steps_badge: 'Intambwe zoroshye',
+      about_how_title: 'Uko UMUHUZA.ONLINE ikora',
+      about_how_intro: "Isoko rihuza abakiriya, abahuza b'imitungo n'abatanga serivisi mu Rwanda.",
+      about_step1_title: 'Shakisha cyangwa utange icyifuzo',
+      about_step1_text: "Reba amatangazo y'imitungo na serivisi, cyangwa utange icyifuzo cy'ibyo ukeneye. Abakiriya bashobora kohereza ibyifuzo badafite konti.",
+      about_step2_title: "Huza n'abatanga serivisi bo hafi",
+      about_step2_text: "Ibyifuzo bihuzwa n'abahuza b'imitungo n'abatanga serivisi bo hafi, hakurikijwe aho uherereye n'ubwoko bw'ubufasha ukeneye.",
+      about_step3_title: "Vugana n'utanga serivisi",
+      about_step3_text: "Hamagara cyangwa wandikire umuhuza w'imitungo cyangwa utanga serivisi kuri WhatsApp uhereye ku tangazo, nta komisiyo.",
+      about_plans_badge: "Ku batanga serivisi n'abahuza b'imitungo",
+      subscription_month: 'RWF / ukwezi',
+      about_faq_badge: 'UBUFASHA N\'IBISUBIZO',
+      about_faq_title: 'Ibibazo bikunze kubazwa',
+      about_faq_intro: 'Ubufasha bw\'ibanze ku ikoreshwa ry\'isoko.',
+      about_faq_q1: 'Ba nyir\'imitungo n\'abatanga serivisi bashyiraho bate amatangazo?',
+      about_faq_a1: "Iyandikishe nk'utanga serivisi cyangwa umuhuza w'imitungo, ufungure ikibaho cy'utanga serivisi uhitemo gushyiraho itangazo. Andika umutwe, igiciro, intara, akarere n'umurenge, ibisobanuro n'amafoto. Itangazo rizashyirwa ku isoko.",
+      about_faq_q2: 'Nahindura nte umwirondoro cyangwa amakuru yo kungeraho?',
+      about_faq_a2: "Injira muri konti yawe ufungure Igenamiterere ry'umwirondoro muri dashboard. Ushobora guhindura izina ry'ubucuruzi, telefone na WhatsApp, imeyili, aho uherereye, ifoto y'umwirondoro n'ijambobanga. Bika impinduka kugira ngo zivugurure umwirondoro n'amatangazo yawe.",
+      about_faq_q3: 'Ni ayahe makuru nshyira mu cyifuzo?',
+      about_faq_a3: "Hitamo kohereza icyifuzo, wandike izina ryawe, telefone, aho uherereye, ubwoko bw'icyifuzo n'ibisobanuro bigufi by'ibyo ukeneye. Nta konti y'umukiriya isabwa.",
+      about_faq_q4: 'Abatanga serivisi n\'abahuza b\'imitungo baragenzurwa?',
+      about_faq_a4: "Abayobozi b'urubuga bagenzura iyandikwa rya konti na nimero za telefone. Konti zujuje ibisabwa byo kugenzurwa zihabwa ikirango cy'uwagenzuwe ku mwirondoro wazo.",
+      about_faq_q5: 'Nakoresha UMUHUZA.ONLINE kuri telefone igezweho?',
+      about_faq_a5: 'Yego. Isoko ryagenewe gukora neza kuri telefone, tablet na mudasobwa.',
       simple_instant: 'BYOROSHYE & AKO KANYA'
     }
   };
 
-  const applyTranslations = function (lang) {
-    const dictionary = translations[lang] || translations.en;
+  const setTranslatedText = function (node, text) {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    while (walker.nextNode()) {
+      const textNode = walker.currentNode;
+      if (textNode.textContent.trim() && !textNode.parentElement.closest('svg')) {
+        textNodes.push(textNode);
+      }
+    }
 
+    if (textNodes.length) {
+      const target = textNodes[textNodes.length - 1];
+      target.textContent = text;
+      textNodes.slice(0, -1).forEach(function (textNode) {
+        textNode.textContent = '';
+      });
+    } else {
+      node.appendChild(document.createTextNode(text));
+    }
+  };
+
+  const translationFor = function (lang, key) {
+    const dictionary = translations[lang] || translations.en;
+    return dictionary[key] ?? translations.en[key];
+  };
+
+  const applyTranslations = function (lang) {
     document.querySelectorAll('[data-i18n]').forEach(function (node) {
-      if (dictionary[node.dataset.i18n]) {
-        node.textContent = dictionary[node.dataset.i18n];
+      const text = translationFor(lang, node.dataset.i18n);
+      if (typeof text === 'string') {
+        setTranslatedText(node, text);
       }
     });
 
     document.querySelectorAll('[data-i18n-placeholder]').forEach(function (node) {
       const key = node.dataset.i18nPlaceholder;
-      if (dictionary[key]) {
-        node.setAttribute('placeholder', dictionary[key]);
+      const text = translationFor(lang, key);
+      if (typeof text === 'string') {
+        node.setAttribute('placeholder', text);
       }
     });
 
     document.querySelectorAll('[data-i18n-label]').forEach(function (node) {
       const key = node.dataset.i18nLabel;
-      if (dictionary[key]) {
-        node.textContent = dictionary[key];
+      const text = translationFor(lang, key);
+      if (typeof text === 'string') {
+        if (node.tagName === 'OPTGROUP') {
+          node.setAttribute('label', text);
+        } else {
+          setTranslatedText(node, text);
+        }
       }
     });
 
     document.querySelectorAll('[data-i18n-aria-label]').forEach(function (node) {
       const key = node.dataset.i18nAriaLabel;
-      if (dictionary[key]) {
-        node.setAttribute('aria-label', dictionary[key]);
+      const text = translationFor(lang, key);
+      if (typeof text === 'string') {
+        node.setAttribute('aria-label', text);
+      }
+    });
+
+    document.querySelectorAll('[data-i18n-title]').forEach(function (node) {
+      const key = node.dataset.i18nTitle;
+      const text = translationFor(lang, key);
+      if (typeof text === 'string') {
+        node.setAttribute('title', text);
       }
     });
 
@@ -446,6 +820,50 @@ document.addEventListener('DOMContentLoaded', function () {
     document.documentElement.lang = lang;
     localStorage.setItem('market_lang', lang);
   };
+
+  const requestTypeOptionKeys = {
+    '': 'request_type_select',
+    real_estate: 'request_option_property',
+    electrician: 'request_option_electrician',
+    plumber: 'request_option_plumber',
+    painter: 'request_option_painter',
+    welder: 'request_option_welder',
+    cleaner: 'request_option_cleaner',
+    security: 'request_option_security',
+    mechanic: 'request_option_mechanic',
+    technician: 'request_option_technician',
+    it_support: 'request_option_it_support',
+    freelancer: 'request_option_freelancer',
+    moto_taxi: 'request_option_moto_taxi',
+    cab_taxi: 'request_option_car_taxi',
+    courier_delivery: 'request_option_courier',
+    goods_transport: 'request_option_goods_transport',
+    moving: 'request_option_moving',
+    general: 'request_option_general'
+  };
+  const requestTypeGroupKeys = {
+    'Real Estate': 'request_group_real_estate',
+    'Home & Building': 'request_group_home_building',
+    Technical: 'request_group_technical',
+    'Transport & Logistics': 'request_group_transport',
+    Other: 'request_group_other'
+  };
+  document.querySelectorAll('#requestModal select[name="type"]').forEach(function (select) {
+    select.querySelectorAll('option').forEach(function (option) {
+      const key = requestTypeOptionKeys[option.value];
+      if (key) option.dataset.i18n = key;
+    });
+    select.querySelectorAll('optgroup').forEach(function (group) {
+      const key = requestTypeGroupKeys[group.label];
+      if (key) group.dataset.i18nLabel = key;
+    });
+  });
+
+  window.marketplaceTranslate = function (key) {
+    const lang = document.documentElement.lang || localStorage.getItem('market_lang') || 'en';
+    return translationFor(lang, key) ?? key;
+  };
+  window.applyMarketplaceTranslations = applyTranslations;
 
   const savedLang = localStorage.getItem('market_lang') || 'en';
   
@@ -568,7 +986,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
       const isPassword = input.getAttribute('type') === 'password';
       input.setAttribute('type', isPassword ? 'text' : 'password');
-      button.textContent = isPassword ? 'Hide' : 'Show';
+      const labelKey = isPassword ? 'password_hide' : 'password_show';
+      button.dataset.i18n = labelKey;
+      setTranslatedText(button, translationFor(document.documentElement.lang || 'en', labelKey));
       button.setAttribute('aria-pressed', String(isPassword));
     });
   });
@@ -683,8 +1103,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     const preferredKind = agentCount >= serviceCount ? 'agent' : 'service';
     const count = Math.max(agentCount, serviceCount, 1);
-    const label = preferredKind === 'agent' ? 'real estate agents' : 'service providers';
-    zoneAwarenessBanner.textContent = 'There are ' + count + ' verified ' + label + ' available in your area.';
+    const messageKey = preferredKind === 'agent' ? 'agents_available_area' : 'providers_available_area';
+    const message = window.marketplaceTranslate(messageKey).replace('{count}', String(count));
+    setTranslatedText(zoneAwarenessBanner, message);
     zoneAwarenessBanner.classList.remove('d-none');
   };
 
@@ -701,7 +1122,7 @@ document.addEventListener('DOMContentLoaded', function () {
       locationLabel.textContent = value;
     }
     if (locationHint) {
-      locationHint.textContent = 'Showing results near ' + value;
+      setTranslatedText(locationHint, window.marketplaceTranslate('showing_results_near') + ' ' + value);
     }
     updateZoneBanner();
   };
@@ -726,7 +1147,7 @@ document.addEventListener('DOMContentLoaded', function () {
       })
       .catch(function () {
         if (locationHint) {
-          locationHint.textContent = 'Unable to detect location automatically. Please enter your area.';
+          setTranslatedText(locationHint, window.marketplaceTranslate('location_detection_failed'));
         }
       });
   };

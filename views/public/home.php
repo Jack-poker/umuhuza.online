@@ -6,6 +6,7 @@ $heroSlides = !empty($heroSlides) ? $heroSlides : [
     'location' => 'Kigali & All Provinces',
     'badge' => 'UMUHUZA VERIFIED',
     'category' => 'Official Marketplace',
+    'isFallback' => true,
     'phone' => '',
     'whatsapp' => '',
     'image' => 'public/assets/logo_wide.png'
@@ -45,31 +46,44 @@ $requests = $requests ?? [];
       <!-- Category Selector -->
       <div class="um-search__field um-search__field--category">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        <select name="category" id="mainSearchCategory" aria-label="Select category">
-          <option value="">All Categories</option>
-          <option value="Real Estate" <?= ($_GET['category'] ?? '') === 'Real Estate' ? 'selected' : '' ?>>Real Estate & Properties</option>
-          <option value="Services" <?= ($_GET['category'] ?? '') === 'Services' ? 'selected' : '' ?>>Service Providers</option>
-          <option value="Plumbing" <?= ($_GET['category'] ?? '') === 'Plumbing' ? 'selected' : '' ?>>Plumbing & Drainage</option>
-          <option value="Electrical" <?= ($_GET['category'] ?? '') === 'Electrical' ? 'selected' : '' ?>>Electrical & Power</option>
-          <option value="Technical" <?= ($_GET['category'] ?? '') === 'Technical' ? 'selected' : '' ?>>Technical Repairs</option>
-          <option value="Logistics" <?= ($_GET['category'] ?? '') === 'Logistics' ? 'selected' : '' ?>>Transport & Logistics</option>
-          <option value="Construction" <?= ($_GET['category'] ?? '') === 'Construction' ? 'selected' : '' ?>>Construction & Building</option>
+        <select name="category" id="mainSearchCategory" aria-label="<?= e(__('select_category')) ?>" data-i18n-aria-label="select_category">
+          <option value="" data-i18n="all_categories"><?= __('all_categories') ?></option>
+          <option value="Real Estate" data-i18n="category_real_estate" <?= ($_GET['category'] ?? '') === 'Real Estate' ? 'selected' : '' ?>><?= __('category_real_estate') ?></option>
+          <option value="Services" data-i18n="category_services" <?= ($_GET['category'] ?? '') === 'Services' ? 'selected' : '' ?>><?= __('category_services') ?></option>
+          <option value="Plumbing" data-i18n="category_plumbing" <?= ($_GET['category'] ?? '') === 'Plumbing' ? 'selected' : '' ?>><?= __('category_plumbing') ?></option>
+          <option value="Electrical" data-i18n="category_electrical" <?= ($_GET['category'] ?? '') === 'Electrical' ? 'selected' : '' ?>><?= __('category_electrical') ?></option>
+          <option value="Technical" data-i18n="category_technical" <?= ($_GET['category'] ?? '') === 'Technical' ? 'selected' : '' ?>><?= __('category_technical') ?></option>
+          <option value="Logistics" data-i18n="category_logistics" <?= ($_GET['category'] ?? '') === 'Logistics' ? 'selected' : '' ?>><?= __('category_logistics') ?></option>
+          <option value="Construction" data-i18n="category_construction" <?= ($_GET['category'] ?? '') === 'Construction' ? 'selected' : '' ?>><?= __('category_construction') ?></option>
         </select>
       </div>
 
       <!-- Province Selector -->
       <div class="um-search__field um-search__field--province">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-        <select name="province" id="searchProvince" aria-label="Select province">
-          <option value="">Any Province</option>
+        <select name="province" id="searchProvince" aria-label="<?= e(__('select_province')) ?>" data-i18n-aria-label="select_province">
+          <option value="" data-i18n="any_province"><?= __('any_province') ?></option>
           <?php 
           $seenProvs = [];
           foreach (($provinces ?? []) as $p): 
             if (in_array($p['name'], $seenProvs)) continue;
             $seenProvs[] = $p['name'];
             $selected = (($_GET['province'] ?? '') === $p['name']) ? 'selected' : '';
+            $provinceLabelKeys = [
+              'eastern' => 'province_eastern',
+              'eastern province' => 'province_eastern',
+              'kigali' => 'province_kigali',
+              'kigali city' => 'province_kigali',
+              'northern' => 'province_northern',
+              'northern province' => 'province_northern',
+              'southern' => 'province_southern',
+              'southern province' => 'province_southern',
+              'western' => 'province_western',
+              'western province' => 'province_western',
+            ];
+            $provinceLabelKey = $provinceLabelKeys[strtolower(trim($p['name']))] ?? null;
           ?>
-            <option value="<?= e($p['name']) ?>" data-id="<?= (int)$p['id'] ?>" <?= $selected ?>><?= e($p['name']) ?></option>
+            <option value="<?= e($p['name']) ?>" data-id="<?= (int)$p['id'] ?>" <?= $provinceLabelKey ? 'data-i18n="' . e($provinceLabelKey) . '"' : '' ?> <?= $selected ?>><?= e($p['name']) ?></option>
           <?php endforeach; ?>
         </select>
       </div>
@@ -77,8 +91,8 @@ $requests = $requests ?? [];
       <!-- District Selector (dynamic based on Province) -->
       <div class="um-search__field um-search__field--district">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
-        <select name="district" id="searchDistrict" aria-label="Select district">
-          <option value="">Any District</option>
+        <select name="district" id="searchDistrict" aria-label="<?= e(__('select_district')) ?>" data-i18n-aria-label="select_district">
+          <option value="" data-i18n="any_district"><?= __('any_district') ?></option>
           <?php if (!empty($_GET['district'])): ?>
             <option value="<?= e($_GET['district']) ?>" selected><?= e($_GET['district']) ?></option>
           <?php endif; ?>
@@ -92,9 +106,9 @@ $requests = $requests ?? [];
       </div>
 
       <!-- Clear Filters Action -->
-      <button class="um-button um-button--outline um-search__clear" type="button" id="clearSearchFilters" title="Reset all search filters">
+      <button class="um-button um-button--outline um-search__clear" type="button" id="clearSearchFilters" title="<?= e(__('reset_search_filters')) ?>" data-i18n-title="reset_search_filters">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-        <span>Clear</span>
+        <span data-i18n="clear_button"><?= __('clear_button') ?></span>
       </button>
 
       <!-- Submit Action -->
@@ -155,10 +169,10 @@ $requests = $requests ?? [];
         </div>
         <div class="um-category-card__body">
           <div class="d-flex align-items-center justify-content-between mb-1">
-            <h3 class="mb-0">Transport &amp; Logistics</h3>
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill" style="font-size:0.75rem;">Moto &amp; Cargo</span>
+            <h3 class="mb-0" data-i18n="transport_title"><?= __('transport_title') ?></h3>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill" style="font-size:0.75rem;" data-i18n="transport_badge"><?= __('transport_badge') ?></span>
           </div>
-          <p>Find motorcycle taxis, car taxis, courier delivery, cargo transport, and moving services near you.</p>
+          <p data-i18n="transport_desc"><?= __('transport_desc') ?></p>
         </div>
         <div class="um-category-card__arrow">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
@@ -168,9 +182,9 @@ $requests = $requests ?? [];
 
     <!-- Real Estate Exposed Sub-Pills (SVG icons only, NO EMOJIS) -->
     <div class="um-category-pills" id="realEstateFiltersWrap">
-      <button type="button" class="um-category-pill active" data-subfilter="all_realestate" aria-label="Show all properties">
+      <button type="button" class="um-category-pill active" data-subfilter="all_realestate" aria-label="<?= e(__('show_all_properties')) ?>" data-i18n-aria-label="show_all_properties">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        <span>All Properties</span>
+        <span data-i18n="all_properties"><?= __('all_properties') ?></span>
       </button>
       <a href="?route=listings&category=Real+Estate&property_type=House" class="um-category-pill" data-subfilter="house">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
@@ -200,9 +214,9 @@ $requests = $requests ?? [];
 
     <!-- Service Providers Exposed Sub-Pills (SVG icons only, NO EMOJIS) -->
     <div class="um-category-pills" id="servicesFiltersWrap" style="display: none;">
-      <button type="button" class="um-category-pill active" data-subfilter="all_services" aria-label="Show all services">
+      <button type="button" class="um-category-pill active" data-subfilter="all_services" aria-label="<?= e(__('show_all_services')) ?>" data-i18n-aria-label="show_all_services">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        <span>All Services</span>
+        <span data-i18n="all_services"><?= __('all_services') ?></span>
       </button>
       <a href="?route=listings&category=Plumbing" class="um-category-pill" data-subfilter="plumbing">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
@@ -232,29 +246,29 @@ $requests = $requests ?? [];
 
     <!-- Transport Sub-Pills (SVG icons only, NO EMOJIS) -->
     <div class="um-category-pills" id="transportFiltersWrap" style="display: none;">
-      <button type="button" class="um-category-pill active" data-subfilter="all_transport" aria-label="Show all transport">
+      <button type="button" class="um-category-pill active" data-subfilter="all_transport" aria-label="<?= e(__('show_all_transport')) ?>" data-i18n-aria-label="show_all_transport">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        <span>All Transport</span>
+        <span data-i18n="all_transport"><?= __('all_transport') ?></span>
       </button>
       <a href="?route=listings&amp;category=Transport+%26+Logistics&amp;service_category=moto_taxi" class="um-category-pill" data-subfilter="moto_taxi">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h-2.5L9 11H4l-1 3h1"/><path d="M15 6l3 5h1l1 3h-4"/></svg>
-        <span>Motorcycle Taxi</span>
+        <span data-i18n="transport_motorcycle_taxi"><?= __('transport_motorcycle_taxi') ?></span>
       </a>
       <a href="?route=listings&amp;category=Transport+%26+Logistics&amp;service_category=cab_taxi" class="um-category-pill" data-subfilter="cab_taxi">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3"/><rect x="9" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="21" r="1"/><circle cx="20" cy="21" r="1"/></svg>
-        <span>Car Taxi / Private Hire</span>
+        <span data-i18n="transport_car_taxi"><?= __('transport_car_taxi') ?></span>
       </a>
       <a href="?route=listings&amp;category=Transport+%26+Logistics&amp;service_category=courier_delivery" class="um-category-pill" data-subfilter="courier_delivery">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-        <span>Parcel &amp; Courier</span>
+        <span data-i18n="transport_parcel_courier"><?= __('transport_parcel_courier') ?></span>
       </a>
       <a href="?route=listings&amp;category=Transport+%26+Logistics&amp;service_category=goods_transport" class="um-category-pill" data-subfilter="goods_transport">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-        <span>Goods &amp; Cargo</span>
+        <span data-i18n="transport_goods_cargo"><?= __('transport_goods_cargo') ?></span>
       </a>
       <a href="?route=listings&amp;category=Transport+%26+Logistics&amp;service_category=moving" class="um-category-pill" data-subfilter="moving">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        <span>House / Office Moving</span>
+        <span data-i18n="transport_moving"><?= __('transport_moving') ?></span>
       </a>
     </div>
   </section>
@@ -280,15 +294,21 @@ $requests = $requests ?? [];
           <div class="um-hero__content">
             <div class="um-hero__eyebrow">
               <span class="dot"></span>
-              <span><?= e($slide['badge'] ?? 'VERIFIED') ?> • <?= e($slide['category'] ?? 'OFFICIAL MARKETPLACE') ?></span>
+              <?php if (!empty($slide['isFallback'])): ?>
+                <span data-i18n="hero_eyebrow_default">UMUHUZA VERIFIED • Official Marketplace</span>
+              <?php else: ?>
+                <span><?= e($slide['badge'] ?? 'VERIFIED') ?> • <?= e($slide['category'] ?? 'OFFICIAL MARKETPLACE') ?></span>
+              <?php endif; ?>
             </div>
-            <h1>Your Needs. <span>Your Location.</span> Your Connection.</h1>
-            <p class="um-hero__desc">
-              <?= e($slide['title'] ?? 'Find trusted houses, commercial properties, and skilled local service providers across Rwanda.') ?>
-            </p>
+            <h1><span data-i18n="hero_title_start"><?= __('hero_title_start') ?></span> <span class="um-hero__highlight" data-i18n="hero_title_location"><?= __('hero_title_location') ?></span> <span data-i18n="hero_title_end"><?= __('hero_title_end') ?></span></h1>
+            <?php if (!empty($slide['isFallback'])): ?>
+              <p class="um-hero__desc" data-i18n="hero_tagline"><?= e(__('hero_tagline')) ?></p>
+            <?php else: ?>
+              <p class="um-hero__desc"><?= e($slide['title'] ?? 'Find trusted houses, commercial properties, and skilled local service providers across Rwanda.') ?></p>
+            <?php endif; ?>
             <div class="um-hero__actions">
-              <a class="um-button um-button--primary" href="?route=listings">Browse All Listings</a>
-              <button class="um-button um-button--outline" type="button" data-bs-toggle="modal" data-bs-target="#requestModal">
+              <a class="um-button um-button--primary" href="?route=listings" data-i18n="hero_browse_all">Browse All Listings</a>
+              <button class="um-button um-button--outline" type="button" data-bs-toggle="modal" data-bs-target="#requestModal" data-i18n="hero_post_request">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
                 Post Request
               </button>
@@ -328,7 +348,7 @@ $requests = $requests ?? [];
         <p data-i18n="nearby_section_sub"><?= __('nearby_section_sub') ?></p>
       </div>
       <a href="?route=listings" class="um-section-heading__link">
-        <span>View all listings</span>
+        <span data-i18n="view_all_listings">View all listings</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
       </a>
     </div>
@@ -352,7 +372,7 @@ $requests = $requests ?? [];
         <p data-i18n="top_rated_providers_sub"><?= __('top_rated_providers_sub') ?></p>
       </div>
       <a href="?route=listings&category=Services" class="um-section-heading__link">
-        <span>Find more pros</span>
+        <span data-i18n="find_more_pros">Find more pros</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
       </a>
     </div>
@@ -397,14 +417,14 @@ $requests = $requests ?? [];
               </span>
             <?php endif; ?>
             <span class="um-badge um-badge--category badge-near-you" data-provider-id="<?= $providerId ?>">
-              <?= !empty($provider['distance']) ? e($provider['distance']) : 'Distance unavailable' ?>
+              <?= !empty($provider['distance']) ? e($provider['distance']) : e(__('distance_unavailable')) ?>
             </span>
           </div>
 
           <div class="d-flex align-items-center justify-content-between mt-auto pt-2 border-top" style="font-size:0.82rem;">
             <span class="text-muted"><?= e($provider['district'] ?? 'Rwanda') ?></span>
             <a href="<?= $providerProfileUrl ?>" class="um-listing-card__detail-link fw-semibold d-inline-flex align-items-center gap-1" title="View profile for <?= e($name) ?>">
-              <span>View Profile</span>
+              <span data-i18n="view_profile">View Profile</span>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
             </a>
           </div>
@@ -424,7 +444,7 @@ $requests = $requests ?? [];
         <p data-i18n="recent_activity_sub">New listings and verified updates from agents and providers across Rwanda</p>
       </div>
       <a href="?route=listings" class="um-section-heading__link">
-        <span>View all updates</span>
+        <span data-i18n="view_all_updates">View all updates</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
       </a>
     </div>
@@ -449,7 +469,7 @@ $requests = $requests ?? [];
           <a href="<?= $detailUrl ?>" class="um-listing-card__media" aria-label="<?= e($item['title'] ?? 'Listing') ?>">
             <img src="<?= e(listingCoverUrl($item)) ?>" alt="<?= e($item['title'] ?? 'Listing') ?>" loading="lazy" />
             <div class="um-listing-card__badges">
-              <span class="um-badge um-badge--verified">New</span>
+              <span class="um-badge um-badge--verified" data-i18n="badge_new">New</span>
               <?php if (!empty($item['category_name'])): ?>
                 <span class="um-badge um-badge--category"><?= e($item['category_name']) ?></span>
               <?php endif; ?>
@@ -487,7 +507,7 @@ $requests = $requests ?? [];
                   <span class="like-count-value"><?= $rLikes ?></span>
                 </span>
                 <a href="<?= $detailUrl ?>" class="um-listing-card__detail-link fw-semibold d-inline-flex align-items-center gap-1">
-                  <span>Details</span>
+                  <span data-i18n="details_button">Details</span>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </a>
               </div>
@@ -498,126 +518,6 @@ $requests = $requests ?? [];
     </div>
   </section>
   <?php endif; ?>
-
-  <!-- =========================================================================
-       7. HOW IT WORKS (SVG Icons, NO EMOJIS)
-       ========================================================================= -->
-  <section id="how-it-works" class="um-how-it-works">
-    <div style="text-align: center; max-width: 620px; margin: 0 auto 28px;">
-      <span class="um-badge um-badge--super mb-2" data-i18n="how_it_works_badge">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        SIMPLE & INSTANT
-      </span>
-      <h2 style="font-size: 1.85rem; font-weight: 800; color: var(--um-dark); margin: 8px 0;" data-i18n="how_it_works_title">How UMUHUZA Works</h2>
-      <p style="color: var(--um-muted); font-size: 0.95rem; margin: 0;" data-i18n="how_it_works_sub">Connecting service providers, real estate agents, and clients fast and reliably across Rwanda.</p>
-    </div>
-
-    <div class="um-steps-grid">
-      <!-- Step 1 -->
-      <div class="um-step-card">
-        <div class="um-step-card__icon" style="background: rgba(249, 115, 22, 0.12); color: var(--um-orange);">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-        </div>
-        <h4 data-i18n="step1_title">1. Search or Request</h4>
-        <p data-i18n="step1_desc">Browse properties and services or submit an instant request in seconds with zero login required.</p>
-      </div>
-
-      <!-- Step 2 -->
-      <div class="um-step-card">
-        <div class="um-step-card__icon" style="background: rgba(34, 197, 94, 0.12); color: #16a34a;">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </div>
-        <h4 data-i18n="step2_title">2. Proximity Matching</h4>
-        <p data-i18n="step2_desc">Our system instantly matches your location to verified agents and certified technicians nearby.</p>
-      </div>
-
-      <!-- Step 3 -->
-      <div class="um-step-card">
-        <div class="um-step-card__icon" style="background: rgba(59, 130, 246, 0.12); color: #2563eb;">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.08 4.18 2 2 0 0 1 4.06 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.18a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-        </div>
-        <h4 data-i18n="step3_title">3. Direct Contact</h4>
-        <p data-i18n="step3_desc">Call or message via WhatsApp directly from the listing detail page. Zero commissions.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       8. SUBSCRIPTION PLANS (Accurate to real DB schema)
-       ========================================================================= -->
-  <section id="subscriptions" class="container py-4">
-    <div class="text-center mb-5" style="max-width: 650px; margin: 0 auto;">
-      <span class="um-badge um-badge--super mb-2" data-i18n="pricing_badge">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        SUBSCRIPTIONS & PLANS
-      </span>
-      <h2 class="fw-bold fs-2" data-i18n="pricing_title">Service Provider & Agent Subscriptions</h2>
-      <p class="text-muted fs-6" data-i18n="pricing_sub">Choose the right plan to boost your visibility and get more clients across Rwanda.</p>
-    </div>
-
-    <div class="row g-4 justify-content-center">
-      <!-- Free Plan (0 RWF) -->
-      <div class="col-lg-4 col-md-6">
-        <div class="panel p-4 h-100 d-flex flex-column border rounded-4 bg-white shadow-sm">
-          <div class="mb-3">
-            <span class="badge bg-secondary mb-2" data-i18n="free_plan_tag">BASIC</span>
-            <h3 class="fw-bold" data-i18n="free_plan_name">Free Plan</h3>
-            <div class="display-6 fw-bold text-dark my-2">0 <small class="fs-6 text-muted">RWF / mo</small></div>
-            <p class="text-muted small" data-i18n="free_plan_desc">Ideal for new users getting started on the platform.</p>
-          </div>
-          <hr />
-          <ul class="list-unstyled flex-fill mb-4 small space-y-2">
-            <li class="d-flex align-items-center gap-2 mb-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="text-success" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="free_feat_1">Up to 5 listings per week</span></li>
-            <li class="d-flex align-items-center gap-2 mb-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="text-success" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="free_feat_2">Standard search visibility</span></li>
-            <li class="d-flex align-items-center gap-2 mb-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="text-success" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="free_feat_3">5 free instant leads monthly</span></li>
-            <li class="d-flex align-items-center gap-2 mb-2 text-muted"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> <span data-i18n="free_feat_4">Delayed leads throttling</span></li>
-          </ul>
-          <a href="?route=register" class="um-button um-button--outline w-100" data-i18n="start_free">Start Free</a>
-        </div>
-      </div>
-
-      <!-- Premium Plan (3,000 RWF) -->
-      <div class="col-lg-4 col-md-6">
-        <div class="panel p-4 h-100 d-flex flex-column border-2 rounded-4 shadow position-relative" style="border: 2px solid var(--um-orange); background: linear-gradient(180deg, #fff7ed 0%, #ffffff 100%);">
-          <div class="position-absolute top-0 end-0 m-3"><span class="badge badge-super-premium" data-i18n="popular">MOST POPULAR</span></div>
-          <div class="mb-3">
-            <span class="badge mb-2" style="background: var(--um-orange); color: #fff;" data-i18n="premium_plan_tag">GROWTH</span>
-            <h3 class="fw-bold" style="color: var(--um-orange);" data-i18n="premium_plan_name">Premium Plan</h3>
-            <div class="display-6 fw-bold text-dark my-2">3,000 <small class="fs-6 text-muted">RWF / mo</small></div>
-            <p class="text-muted small" data-i18n="premium_plan_desc">Designed for agents and providers who want more client leads.</p>
-          </div>
-          <hr />
-          <ul class="list-unstyled flex-fill mb-4 small space-y-2">
-            <li class="d-flex align-items-center gap-2 mb-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="text-success" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <strong data-i18n="prem_feat_1">Up to 20 listings per week</strong></li>
-            <li class="d-flex align-items-center gap-2 mb-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="text-success" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="prem_feat_2">Priority search ranking</span></li>
-            <li class="d-flex align-items-center gap-2 mb-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="text-success" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <strong data-i18n="prem_feat_3">Instant lead notifications</strong></li>
-            <li class="d-flex align-items-center gap-2 mb-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="text-success" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="prem_feat_4">Verified Provider Badge</span></li>
-          </ul>
-          <a href="?route=register" class="um-button um-button--primary w-100" data-i18n="get_premium">Upgrade to Premium</a>
-        </div>
-      </div>
-
-      <!-- Super Premium Plan (5,000 RWF) -->
-      <div class="col-lg-4 col-md-6">
-        <div class="panel p-4 h-100 d-flex flex-column border rounded-4 bg-white shadow-sm position-relative">
-          <div class="mb-3">
-            <span class="badge bg-warning text-dark mb-2" data-i18n="super_plan_tag">VIP EXECUTIVE</span>
-            <h3 class="fw-bold text-dark" data-i18n="super_plan_name">Super VIP Plan</h3>
-            <div class="display-6 fw-bold text-dark my-2">5,000 <small class="fs-6 text-muted">RWF / mo</small></div>
-            <p class="text-muted small" data-i18n="super_plan_desc">Get #1 top placement among agents and service providers in Rwanda.</p>
-          </div>
-          <hr />
-          <ul class="list-unstyled flex-fill mb-4 small space-y-2">
-            <li class="d-flex align-items-center gap-2 mb-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="text-success" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <strong data-i18n="super_feat_1">Unlimited listings</strong></li>
-            <li class="d-flex align-items-center gap-2 mb-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="text-success" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <strong data-i18n="super_feat_2">#1 Top Placement in search</strong></li>
-            <li class="d-flex align-items-center gap-2 mb-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="text-success" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="super_feat_3">Instant lead delivery & SMS</span></li>
-            <li class="d-flex align-items-center gap-2 mb-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="text-success" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="super_feat_4">VIP Featured Badge & Dedicated Support</span></li>
-          </ul>
-          <a href="?route=register" class="um-button um-button--outline w-100" data-i18n="get_super">Get Super VIP</a>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <!-- =========================================================================
        9. CONVERSION CARDS

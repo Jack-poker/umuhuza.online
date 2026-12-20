@@ -62,7 +62,6 @@ require_once __DIR__ . '/app/models/Payment.php';
 require_once __DIR__ . '/app/models/Notification.php';
 require_once __DIR__ . '/app/models/Location.php';
 require_once __DIR__ . '/app/models/AdminLog.php';
-require_once __DIR__ . '/app/models/AdminLog.php';
 require_once __DIR__ . '/app/controllers/AuthController.php';
 require_once __DIR__ . '/app/controllers/ListingController.php';
 require_once __DIR__ . '/app/controllers/RequestController.php';
@@ -435,10 +434,17 @@ if ($route === 'api-marketplace-live') {
         exit;
     }
     $lastSig = trim($_GET['sig'] ?? '');
+    $listingColumns = $pdo->query("SHOW COLUMNS FROM listings")->fetchAll(PDO::FETCH_COLUMN);
+    $propertyTypeSelect = in_array('property_type', $listingColumns, true)
+        ? "COALESCE(l.property_type, '')"
+        : "''";
+    $listingPurposeSelect = in_array('listing_purpose', $listingColumns, true)
+        ? "COALESCE(l.listing_purpose, '')"
+        : "''";
     $activeRows = $pdo->query("
         SELECT l.id, l.price, l.status, l.category_id, l.plan_id, 
-               COALESCE(l.property_type, '') AS property_type, 
-               COALESCE(l.listing_purpose, '') AS listing_purpose, 
+               {$propertyTypeSelect} AS property_type,
+               {$listingPurposeSelect} AS listing_purpose,
                COALESCE(l.province, '') AS province, 
                COALESCE(l.district, '') AS district, 
                l.title,

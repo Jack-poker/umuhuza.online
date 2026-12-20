@@ -350,7 +350,7 @@ function getGrowthMetrics(PDO $pdo): array {
         $reqStats = $stmt->fetch();
         $total = (int)($reqStats['total'] ?? 0);
         $completed = (int)($reqStats['completed'] ?? 0);
-        $metrics['completion_rate'] = $total > 0 ? round(($completed / $total) * 100, 1) : 0;
+        $metrics['completion_rate'] = $total > 0 ? round(($completed / $total) * 100, 1) : null;
         
     } catch (\Throwable $e) {
         // Growth metrics failed
@@ -359,9 +359,9 @@ function getGrowthMetrics(PDO $pdo): array {
     return $metrics;
 }
 
-function calculateGrowthRate(float $current, float $previous): float {
+function calculateGrowthRate(float $current, float $previous): ?float {
     if ($previous <= 0) {
-        return $current > 0 ? 100.0 : 0.0;
+        return null;
     }
     return round((($current - $previous) / $previous) * 100, 1);
 }

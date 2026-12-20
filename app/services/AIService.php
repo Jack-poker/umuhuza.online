@@ -272,12 +272,7 @@ final class AIService {
 
         $input = $this->buildInput($userMessage, $context);
 
-        $response = match ($this->provider) {
-            'groq' => $this->callGroq($input),
-            'gemini' => $this->callGemini($input),
-            'openai' => $this->callOpenAI($input),
-            default => $this->callGroq($input),
-        };
+        $response = $this->callConfiguredProvider($input);
 
         if (!$response['success']) {
             // If API call fails, don't show generic error if we have DB results
@@ -304,6 +299,80 @@ final class AIService {
             'response' => $response['response'],
             'results' => $results,
         ];
+    }
+
+    /**
+     * Try configured providers in priority order, using the next provider on failure.
+     */
+    private function callConfiguredProvider(array $messages): array {
+        $providers = [
+            'groq' => [
+                'apiKey' => getenv('GROQ_API_KEY') ?: '',
+                'model' => getenv('GROQ_MODEL') ?: 'qwen/qwen3.8-27b',
+                'maxTokens' => (int)(getenv('GROQ_MAX_TOKENS') ?: 800),
+                'temperature' => (float)(getenv('GROQ_TEMPERATURE') ?: 0.7),
+            ],
+            'gemini' => [
+                'apiKey' => getenv('GEMINI_API_KEY') ?: '',
+                'model' => getenv('GEMINI_MODEL') ?: 'gemini-2.0-flash',
+                'maxTokens' => (int)(getenv('GEMINI_MAX_TOKENS') ?: 800),
+                'temperature' => (float)(getenv('GEMINI_TEMPERATURE') ?: 0.7),
+            ],
+            'openai' => [
+                'apiKey' => getenv('OPENAI_API_KEY') ?: '',
+                'model' => getenv('OPENAI_MODEL') ?: 'gpt-4o',
+                'maxTokens' => (int)(getenv('OPENAI_MAX_TOKENS') ?: 800),
+                'temperature' => (float)(getenv('OPENAI_TEMPERATURE') ?: 0.7),
+            ],
+        ];
+
+        $originalConfig = [
+            $this->provider,
+            $this->apiKey,
+            $this->model,
+            $this->maxTokens,
+            $this->temperature,
+        ];
+        $lastResponse = [
+            'success' => false,
+            'error' => 'AI_SERVICE_UNAVAILABLE',
+            'response' => __('ai_service_unavailable'),
+            'results' => [],
+        ];
+
+        try {
+            foreach ($providers as $provider => $config) {
+                if ($config['apiKey'] === '') {
+                    continue;
+                }
+
+                $this->provider = $provider;
+                $this->apiKey = $config['apiKey'];
+                $this->model = $config['model'];
+                $this->maxTokens = $config['maxTokens'];
+                $this->temperature = $config['temperature'];
+
+                $lastResponse = match ($provider) {
+                    'groq' => $this->callGroq($messages),
+                    'gemini' => $this->callGemini($messages),
+                    'openai' => $this->callOpenAI($messages),
+                };
+
+                if ($lastResponse['success']) {
+                    return $lastResponse;
+                }
+            }
+
+            return $lastResponse;
+        } finally {
+            [
+                $this->provider,
+                $this->apiKey,
+                $this->model,
+                $this->maxTokens,
+                $this->temperature,
+            ] = $originalConfig;
+        }
     }
 
     /**
