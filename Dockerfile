@@ -35,11 +35,15 @@ RUN composer install \
     --prefer-dist
 
 # ---- 6. Permissions ----
-RUN chown -R www-data:www-data /app \
+RUN rm -f /app/public/index.php \
+    && chown -R www-data:www-data /app \
     && chmod -R 755 /app/public || true
 
 # ---- 7. FrankenPHP env ----
+# The app's front controller is /app/index.php and assets live under /app/public,
+# so the document root must be /app (not the base image's public/ default).
 ENV SERVER_NAME=:80
+ENV SERVER_ROOT=/app
 ENV APP_ENV=production
 
 EXPOSE 80 443
